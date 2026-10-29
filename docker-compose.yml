@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: pixelrush-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: pixelrush
+    ports:
+      - "5432:5432"
+    volumes:
+      - pixelrush_pgdata:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7
+    container_name: pixelrush-redis
+    ports:
+      - "6379:6379"
+
+volumes:
+  pixelrush_pgdata:
