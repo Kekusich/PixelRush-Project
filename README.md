@@ -26,7 +26,7 @@ python src/main.py
 ```
 
 ## Запуск для разработки с --reload:
-- Запустить Docker Desktop и собрать (если были изменения в requirements.txt или Dockerfile):
+- Запустить Docker Desktop и собрать (если делаете это первый раз или были изменения в requirements.txt или Dockerfile):
 ```bash
 docker compose up -d --build
 ```
