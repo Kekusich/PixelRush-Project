@@ -7,7 +7,7 @@ from pixel_rush_server.api.endpoints.match import router as match_router
 
 router = APIRouter()
 
-router.include_router(auth.router, prefix="/auth", tags=["auth"])
-router.include_router(canvas.router, prefix="/canvas", tags=["canvas"])
-router.include_router(lobby.router, prefix="/lobby", tags=["lobby"])
-router.include_router(match.router, prefix="/matches", tags=["matches"])
+router.include_router(auth_router, prefix="/auth", tags=["auth"])
+router.include_router(canvas_router, prefix="/canvas", tags=["canvas"])
+router.include_router(lobby_router, prefix="/lobby", tags=["lobby"])
+router.include_router(match_router, prefix="/matches", tags=["matches"])
