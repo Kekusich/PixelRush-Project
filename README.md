@@ -37,12 +37,13 @@ docker compose up -d
 ```
 
 Возьмется файл docker-compose.override.yml
+
 Все изменения в коде будут подхватываться автоматически, не нужно каждый раз перезапускать контейнер
 
 ## Запуск как прод:
 - Запустить Docker Desktop и явно указать docker-compose.yml:
 ```bash
-docker compose -f docker-compose.yml up -d --build
+docker compose -f docker-compose.yml up -d (--build)
 ```
 
 # КЛИЕНТ
