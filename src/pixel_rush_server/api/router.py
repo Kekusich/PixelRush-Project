@@ -1,6 +1,9 @@
 from fastapi import APIRouter
 
-from pixel_rush_server.api.endpoints import auth, canvas, lobby, match
+from pixel_rush_server.api.endpoints.auth import router as auth_router
+from pixel_rush_server.api.endpoints.canvas import router as canvas_router
+from pixel_rush_server.api.endpoints.lobby import router as lobby_router
+from pixel_rush_server.api.endpoints.match import router as match_router
 
 router = APIRouter()
 

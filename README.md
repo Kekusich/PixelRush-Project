@@ -14,9 +14,9 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-- Запустить Docker Desktop и поднять контейнеры:
+- Запустить Docker и собрать контейнер:
 ```bash
-docker-compose up -d
+docker compose up -d --build
 ```
 
 - Запустить src/main.py, документация API открывается через http://localhost:8000/docs
