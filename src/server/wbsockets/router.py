@@ -1,5 +1,5 @@
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
-from pixel_rush_server.websockets.manager import manager
+from server.wbsockets.manager import manager
 
 router = APIRouter()
 VALID_CHANNELS = {"canvas", "lobby", "match"}

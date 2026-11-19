@@ -1,6 +1,6 @@
 import flet as ft
 
-from api_client import ApiClient
+from client.api_client import ApiClient
 
 
 def main(page: ft.Page):

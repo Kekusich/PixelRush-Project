@@ -1,7 +1,5 @@
-# Файл разработки: автоматически подхватывается командой `docker compose up`
-# На сервере запускать с флагом `-f docker-compose.yml`, чтобы он не применялся
 services:
   app:
     volumes:
       - ./src:/app/src
-    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload --app-dir src
+    command: uvicorn server.main:app --host 0.0.0.0 --port 8000 --reload --app-dir src

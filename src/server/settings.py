@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     REDIS_DB: int = 0
 
     API_SERVICE_PORT: int = 8000
+    DEBUG: bool = False
+
+    SESSION_TTL_DAYS: int = 7
 
     @property
     def db_url(self) -> str:
@@ -38,7 +41,7 @@ class Settings(BaseSettings):
         return f"redis://{self.REDIS_HOST}:{self.REDIS_PORT}/{self.REDIS_DB}"
 
     model_config = SettingsConfigDict(
-        env_file=BASE_DIR.parent / ".env",
+        env_file=BASE_DIR.parent.parent / ".env",
         env_file_encoding="utf-8",
         extra="ignore",
     )

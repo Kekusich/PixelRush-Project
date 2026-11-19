@@ -1,6 +1,6 @@
 import httpx
 
-from config import API_BASE_URL
+from client.config import API_BASE_URL
 
 
 class ApiClient:

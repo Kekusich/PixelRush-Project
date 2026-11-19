@@ -22,7 +22,7 @@ docker compose up -d postgres redis
 
 - Запустить сервер, документация API открывается через http://localhost:8000/docs:
 ```bash
-python src/main.py
+python -m server.main
 ```
 
 ## Запуск для разработки с --reload:
@@ -64,5 +64,5 @@ pip install -r requirements.txt
 
 - Запустить клиент:
 ```bash
-python src/flet_client/main.py
+python -m client.main
 ```

@@ -1,20 +1,23 @@
-import uvicorn
 from contextlib import asynccontextmanager
 
+import uvicorn
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse, RedirectResponse
 
-from settings import settings
-from core.postgres import async_engine
-from core.redis import pool, get_redis
-from pixel_rush_server.api.router import router
-from pixel_rush_server.websockets.router import router as ws_router
-from exceptions.base import AppException
+from server.api.router import router
+from server.core.postgres import async_engine
+from server.core.redis import pool, get_redis
+from server.exceptions.base import AppException
+# from server.models import Base
+from server.settings import settings
+from server.wbsockets.router import router as ws_router
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await get_redis().ping()
+    # async with async_engine.begin() as conn:
+    #     await conn.run_sync(Base.metadata.create_all)
     yield
     await pool.disconnect()
     await async_engine.dispose()
@@ -48,4 +51,4 @@ async def root():
 
 
 if __name__ == "__main__":
-    uvicorn.run("main:app", host="0.0.0.0", port=settings.API_SERVICE_PORT, reload=True)
+    uvicorn.run("server.main:app", host="0.0.0.0", port=settings.API_SERVICE_PORT, reload=settings.DEBUG)
