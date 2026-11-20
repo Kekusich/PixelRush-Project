@@ -3,7 +3,7 @@ import json
 
 import websockets
 
-from config import WS_BASE_URL
+from client.config import WS_BASE_URL
 
 
 class WsClient:
