@@ -19,12 +19,5 @@ def main(page: ft.Page):
             status.value = f"API недоступен: {exc}"
         page.update()
 
-    page.add(
-        ft.Text("PixelRush ЕРМАКОВ ПРИВЕТ", size=30),
-        ft.Button("Ping API", on_click=ping_api),
-        status,
-    )
-
-
 if __name__ == "__main__":
     ft.run(main, view=ft.AppView.WEB_BROWSER, port=8100)
