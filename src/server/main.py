@@ -8,7 +8,7 @@ from server.api.router import router
 from server.core.postgres import async_engine
 from server.core.redis import pool, get_redis
 from server.exceptions.base import AppException
-# from server.models import Base
+from server.models import Base
 from server.settings import settings
 from server.wbsockets.router import router as ws_router
 
@@ -16,8 +16,8 @@ from server.wbsockets.router import router as ws_router
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await get_redis().ping()
-    # async with async_engine.begin() as conn:
-    #     await conn.run_sync(Base.metadata.create_all)
+    async with async_engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
     yield
     await pool.disconnect()
     await async_engine.dispose()

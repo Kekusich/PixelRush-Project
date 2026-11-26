@@ -1,0 +1,32 @@
+from datetime import datetime
+
+from pydantic import EmailStr, Field
+
+from shared.schemas.base import BaseSchema
+from shared.schemas.user import UserResponse
+
+
+class RegisterRequest(BaseSchema):
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=32)
+
+
+class LoginRequest(BaseSchema):
+    email: EmailStr
+    password: str
+
+
+class UpdateNicknameRequest(BaseSchema):
+    nickname: str = Field(min_length=3, max_length=24)
+
+
+class AuthResponse(BaseSchema):
+    session_token: str
+    user: UserResponse
+
+
+class SessionInfoResponse(BaseSchema):
+    user_id: int
+    nickname: str
+    clan_id: int | None
+    created_at: datetime
