@@ -44,10 +44,21 @@ def _extract_detail(response: httpx.Response) -> str:
 
 class ApiClient:
     def __init__(self, prefs=None) -> None:
-        self._http = httpx.AsyncClient(base_url=API_BASE_URL, timeout=5.0)
         self._prefs = prefs
         self.token: str | None = None
         self.current_user: dict | None = None
+        self._http = self._make_http()
+
+    def _make_http(self) -> httpx.AsyncClient:
+        client = httpx.AsyncClient(base_url=API_BASE_URL, timeout=5.0)
+        if self.token:
+            client.headers["Authorization"] = f"Bearer {self.token}"
+        return client
+
+    def _ensure_http(self) -> httpx.AsyncClient:
+        if self._http.is_closed:
+            self._http = self._make_http()
+        return self._http
 
     def set_token(self, token: str) -> None:
         self.token = token
@@ -65,7 +76,8 @@ class ApiClient:
         return await self._request("POST", path, json=json, **kwargs)
 
     async def _request(self, method: str, path: str, **kwargs) -> dict:
-        response = await self._http.request(method, f"{API_PREFIX}{path}", **kwargs)
+        http = self._ensure_http()
+        response = await http.request(method, f"{API_PREFIX}{path}", **kwargs)
         if response.status_code >= 400:
             raise ApiError(response.status_code, _extract_detail(response))
         if response.status_code == 204:
