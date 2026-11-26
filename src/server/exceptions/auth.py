@@ -8,14 +8,14 @@ class UnauthorizedError(AppException):
 
 class InvalidCredentialsError(AppException):
     status_code = 401
-    template = "Invalid email or password"
+    template = "Неправильный email или пароль!"
 
 
 class EmailTakenError(AppException):
     status_code = 409
-    template = "Email already registered"
+    template = "Данный email уже зарегистрирован!"
 
 
 class NicknameTakenError(AppException):
     status_code = 409
-    template = "Nickname already taken"
+    template = "Данное имя уже занято!"
