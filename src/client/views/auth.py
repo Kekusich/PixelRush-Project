@@ -18,6 +18,17 @@ PASSWORD_MIN_LENGTH = 8   # соответствует Field(min_length=8) в Re
 PASSWORD_MAX_LENGTH = 32  # соответствует Field(max_length=32) в RegisterRequest
 
 
+def use_guest_only():
+    page = ft.context.page
+    api = get_api()
+
+    async def redirect_if_logged_in():
+        if api.token:
+            await page.push_route("/")
+
+    ft.use_effect(redirect_if_logged_in, [api.token])
+
+
 def auth_layout(
     route: str,
     subtitle: str,
@@ -56,6 +67,7 @@ def auth_layout(
 def LoginView():
     page = ft.context.page
     api = get_api()
+    use_guest_only()
 
     email, set_email = ft.use_state("")
     password, set_password = ft.use_state("")
@@ -145,6 +157,7 @@ def LoginView():
 def RegisterView():
     page = ft.context.page
     api = get_api()
+    use_guest_only()
 
     email, set_email = ft.use_state("")
     password, set_password = ft.use_state("")
@@ -239,6 +252,7 @@ def RegisterView():
 @ft.component
 def ForgotPasswordView():
     page = ft.context.page
+    use_guest_only()
 
     email, set_email = ft.use_state("")
     error_text, set_error = ft.use_state("")
