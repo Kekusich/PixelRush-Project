@@ -2,7 +2,10 @@ from contextlib import asynccontextmanager
 
 import uvicorn
 from fastapi import FastAPI
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import JSONResponse
+import flet.fastapi as flet_fastapi
+
+from client.main import main as flet_main
 
 from server.api.router import router
 from server.core.postgres import async_engine
@@ -26,7 +29,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="PixelRush",
     description="API for PixelRush",
-    version="0.0.1",
+    version="0.0.3",
     lifespan=lifespan,
 )
 
@@ -45,9 +48,7 @@ def health_check():
     return {"status": "healthy"}
 
 
-@app.get("/", include_in_schema=False)
-async def root():
-    return RedirectResponse(url="/docs")
+app.mount("/", flet_fastapi.app(flet_main))
 
 
 if __name__ == "__main__":
