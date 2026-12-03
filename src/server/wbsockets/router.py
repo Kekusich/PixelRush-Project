@@ -2,7 +2,7 @@ from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
 from pydantic import ValidationError
 
 from server.core import sessions
-from server.services import canvas_service
+from server.services.canvas_service import canvas_service
 from server.wbsockets.manager import manager
 from shared.enums import WsChannel, WsCloseCode, WsErrorCode
 from shared.schemas.ws import (
