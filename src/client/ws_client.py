@@ -5,6 +5,7 @@ from urllib.parse import urlencode
 import websockets
 
 from client.config import WS_BASE_URL
+from shared.enums.ws import WsConnectionState
 
 
 _QUEUE_SIZE = 128
@@ -49,13 +50,13 @@ class WsClient:
         url = f"{WS_BASE_URL}/ws/{self._channel}?{urlencode({'token': self._token})}"
         backoff = 1
         while not self._stop.is_set():
-            self._set_state("connecting")
+            self._set_state(WsConnectionState.CONNECTING)
             try:
                 async with websockets.connect(url, ping_interval=20, ping_timeout=20) as ws:
                     self._ws = ws
                     backoff = 1
                     self._online.set()
-                    self._set_state("online")
+                    self._set_state(WsConnectionState.ONLINE)
                     try:
                         async for raw in ws:
                             await self._dispatch(raw)
@@ -66,7 +67,7 @@ class WsClient:
                 pass
             if self._stop.is_set():
                 break
-            self._set_state("offline")
+            self._set_state(WsConnectionState.OFFLINE)
             await asyncio.sleep(backoff)
             backoff = min(backoff * 2, _BACKOFF_MAX)
 
@@ -132,4 +133,4 @@ class WsClient:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
         self._ws = None
-        self._set_state("offline")
+        self._set_state(WsConnectionState.OFFLINE)
