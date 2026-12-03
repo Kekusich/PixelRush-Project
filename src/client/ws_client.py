@@ -5,11 +5,16 @@ from urllib.parse import urlencode
 import websockets
 
 from client.config import WS_BASE_URL
-from shared.enums.ws import WsConnectionState
+from shared.enums import WsConnectionState
 
 
 _QUEUE_SIZE = 128
 _BACKOFF_MAX = 30
+
+# Для удобного импорта в Views
+CONNECTING = WsConnectionState.CONNECTING
+ONLINE = WsConnectionState.ONLINE
+OFFLINE = WsConnectionState.OFFLINE
 
 
 class WsClient:

@@ -32,7 +32,11 @@ def _extract_detail(response: httpx.Response) -> str:
         body = response.json()
     except Exception:
         return response.text or "Ошибка сервера"
-    detail = body.get("detail") if isinstance(body, dict) else None
+    if not isinstance(body, dict):
+        return "Ошибка сервера"
+    if body.get("message") is not None:
+        return str(body["message"])
+    detail = body.get("detail")
     if isinstance(detail, list):
         parts = [
             str(item.get("msg", item)) if isinstance(item, dict) else str(item)
