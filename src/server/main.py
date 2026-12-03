@@ -2,14 +2,18 @@ from contextlib import asynccontextmanager
 
 import uvicorn
 from fastapi import FastAPI
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import JSONResponse
+import flet.fastapi as flet_fastapi
+
+from client.main import main as flet_main
 
 from server.api.router import router
 from server.core.postgres import async_engine
-from server.core.redis import pool, get_redis
-from server.exceptions.base import AppException
+from server.core.redis import get_redis, pool, pool_binary
+from server.exceptions import AppException
 from server.models import Base
 from server.settings import settings
+from server.services import canvas_service
 from server.wbsockets.router import router as ws_router
 
 
@@ -18,22 +22,28 @@ async def lifespan(app: FastAPI):
     await get_redis().ping()
     async with async_engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+    await canvas_service.start()
     yield
+    await canvas_service.stop()
     await pool.disconnect()
+    await pool_binary.disconnect()
     await async_engine.dispose()
 
 
 app = FastAPI(
     title="PixelRush",
     description="API for PixelRush",
-    version="0.0.1",
+    version="0.0.3",
     lifespan=lifespan,
 )
 
 
 @app.exception_handler(AppException)
 async def app_exception_handler(request, exc: AppException):
-    return JSONResponse(status_code=exc.status_code, content={"detail": exc.message})
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"error": exc.error, "message": exc.message, "detail": exc.message},
+    )
 
 
 app.include_router(router, prefix="/api")
@@ -45,9 +55,7 @@ def health_check():
     return {"status": "healthy"}
 
 
-@app.get("/", include_in_schema=False)
-async def root():
-    return RedirectResponse(url="/docs")
+app.mount("/", flet_fastapi.app(flet_main))
 
 
 if __name__ == "__main__":
