@@ -14,3 +14,8 @@ class WsErrorCode(StrEnum):
     INVALID_JSON = "invalid_json" 
     INVALID_MESSAGE = "invalid_message" 
     WRONG_CHANNEL = "wrong_channel"
+
+class WsConnectionState(StrEnum):
+    CONNECTING = "connecting"
+    ONLINE = "online"
+    OFFLINE = "offline"
