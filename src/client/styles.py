@@ -9,6 +9,7 @@ COLOR_LIGHT_DARK = "#7A5A65"
 
 COLOR_ERROR = "#C62828"
 COLOR_SUCCESS = "#2B9931"
+COLOR_ACCENT = "#E04E4E"
 
 PAGE_GRADIENT = ft.LinearGradient(
     begin=ft.Alignment.TOP_LEFT,
@@ -99,18 +100,80 @@ def message_banner(text: str, color: str = COLOR_ERROR) -> ft.Container:
     )
 
 
-def base_card(content: ft.Control, width: int = 600) -> ft.Container:
+def base_card(content: ft.Control, width: int = 600, padding=None) -> ft.Container:
     return ft.Container(
         content=content,
         bgcolor=COLOR_SURFACE,
         border_radius=16,
-        padding=ft.Padding.all(24),
+        padding=padding or ft.Padding.all(24),
         max_width=width,
         shadow=ft.BoxShadow(
             blur_radius=20,
             color=ft.Colors.with_opacity(0.1, ft.Colors.BLACK),
             offset=ft.Offset(0, 10),
         ),
+    )
+
+
+def avatar(size: int = 96, text: str = "Нет аватара", image_src: str = None) -> ft.Container:
+    if image_src:
+        return ft.Container(
+            content=ft.Image(
+                src=image_src,
+                width=size,
+                height=size,
+                fit=ft.BoxFit.COVER,
+                border_radius=999,
+            ),
+            width=size,
+            height=size,
+            border_radius=999,
+            bgcolor=ft.Colors.WHITE,
+            clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
+        )
+    return ft.Container(
+        content=ft.Text(
+            text,
+            size=13,
+            color=COLOR_LIGHT_DARK,
+            text_align=ft.TextAlign.CENTER,
+        ),
+        width=size,
+        height=size,
+        bgcolor=ft.Colors.WHITE,
+        border_radius=999,
+        alignment=ft.Alignment.CENTER,
+        padding=ft.Padding.all(10),
+    )
+
+
+def info_row(label: str, value_control: ft.Control) -> ft.Container:
+    return ft.Container(
+        content=ft.Row(
+            [
+                ft.Text(label, size=16, weight=ft.FontWeight.W_500, color=COLOR_LIGHT_DARK),
+                value_control,
+            ],
+            spacing=24,
+            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+        ),
+        padding=ft.Padding.symmetric(horizontal=16, vertical=14),
+    )
+
+
+def info_list(rows: list[ft.Control]) -> ft.Container:
+    children = []
+    for index, row in enumerate(rows):
+        if index:
+            children.append(
+                ft.Divider(height=1, thickness=1, color=ft.Colors.with_opacity(0.12, COLOR_DARK))
+            )
+        children.append(row)
+    return base_card(
+        ft.Column(children, spacing=0),
+        width=960,
+        padding=ft.Padding.symmetric(vertical=8),
     )
 
 

@@ -19,3 +19,13 @@ class EmailTakenError(AppException):
 class NicknameTakenError(AppException):
     status_code = 409
     template = "Данное имя уже занято!"
+
+
+class AvatarTooLargeError(AppException):
+    status_code = 413
+    template = "Файл аватара больше 2 МБ!"
+
+
+class UnsupportedAvatarTypeError(AppException):
+    status_code = 415
+    template = "Поддерживаются только форматы PNG и JPG!"

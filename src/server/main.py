@@ -2,7 +2,9 @@ from contextlib import asynccontextmanager
 
 import uvicorn
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 import flet.fastapi as flet_fastapi
 
 from client.main import main as flet_main
@@ -41,6 +43,15 @@ async def app_exception_handler(request, exc: AppException):
 
 app.include_router(router, prefix="/api")
 app.include_router(ws_router)
+
+settings.MEDIA_DIR.mkdir(parents=True, exist_ok=True)
+media_files = CORSMiddleware(
+    app=StaticFiles(directory=settings.MEDIA_DIR),
+    allow_origins=["*"],
+    allow_methods=["GET", "HEAD"],
+    allow_headers=["*"],
+)
+app.mount("/media", media_files, name="media")
 
 
 @app.get("/health")

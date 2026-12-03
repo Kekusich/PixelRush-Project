@@ -29,6 +29,8 @@ class Settings(BaseSettings):
 
     SESSION_TTL_DAYS: int = 7
 
+    MEDIA_DIR: Path = BASE_DIR.parent.parent / "media"
+
     @property
     def db_url(self) -> str:
         return (

@@ -75,6 +75,9 @@ class ApiClient:
     async def post(self, path: str, json: dict | None = None, **kwargs) -> dict:
         return await self._request("POST", path, json=json, **kwargs)
 
+    async def patch(self, path: str, json: dict | None = None, **kwargs) -> dict:
+        return await self._request("PATCH", path, json=json, **kwargs)
+
     async def _request(self, method: str, path: str, **kwargs) -> dict:
         http = self._ensure_http()
         response = await http.request(method, f"{API_PREFIX}{path}", **kwargs)
@@ -120,6 +123,34 @@ class ApiClient:
             await self.post("/auth/logout")
         finally:
             await self.forget_session()
+
+    def _extract_user(self, data) -> dict | None:
+        if not isinstance(data, dict):
+            return None
+        nested = data.get("user")
+        if isinstance(nested, dict):
+            return nested
+        if "id" in data or "email" in data or "avatar_url" in data:
+            return data
+        return None
+
+    async def refresh_user(self) -> dict:
+        self.current_user = await self.get("/users/me")
+        return self.current_user
+
+    async def update_profile(self, payload: dict) -> dict:
+        data = await self.patch("/users/me", json=payload)
+        user = self._extract_user(data)
+        if user is not None:
+            self.current_user = user
+        return self.current_user
+
+    async def upload_avatar(self, filename: str, content: bytes) -> dict:
+        data = await self.post("/users/me/avatar", files={"file": (filename, content)})
+        user = self._extract_user(data)
+        if user is not None:
+            self.current_user = user
+        return self.current_user
 
     async def close(self) -> None:
         await self._http.aclose()
