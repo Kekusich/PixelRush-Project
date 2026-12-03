@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from server.core import sessions
 from server.core.security import hash_password, verify_password
-from server.exceptions.auth import EmailTakenError, InvalidCredentialsError
+from server.exceptions import EmailTakenError, InvalidCredentialsError
 from server.models.user import User
 from server.repositories.user_repo import UserRepository
 from shared.schemas.auth import RegisterRequest

@@ -2,12 +2,12 @@ from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
 from pydantic import ValidationError
 
 from server.core import sessions
+from server.services import canvas_service
 from server.wbsockets.manager import manager
-from shared.enums.ws import WsChannel, WsCloseCode, WsErrorCode
+from shared.enums import WsChannel, WsCloseCode, WsErrorCode
 from shared.schemas.ws import (
     ConnectedMessage,
     ErrorMessage,
-    PixelPlacedMessage,
     PingMessage,
     PlacePixelMessage,
     PongMessage,
@@ -17,11 +17,18 @@ from shared.schemas.ws import (
     client_message_adapter,
 )
 
+
 router = APIRouter()
 
 REQUIRES_AUTH: set[WsChannel] = set(WsChannel)
-PRESENCE: set[WsChannel] = {WsChannel.LOBBY, WsChannel.MATCH} # Каналы в которые рассылаются user_joined/user_left
-CANVAS_ONLY_TYPES = (PlacePixelMessage,) # Типы для холста
+PRESENCE: set[WsChannel] = {WsChannel.LOBBY, WsChannel.MATCH}
+
+
+async def _place_pixel(message: PlacePixelMessage, user: WsUserInfo, websocket: WebSocket) -> None:
+    await canvas_service.place(websocket, user, x=message.x, y=message.y, color=message.color)
+
+
+CANVAS_HANDLERS = {PlacePixelMessage: _place_pixel}
 
 
 def _error(code: WsErrorCode, message: str) -> dict:
@@ -34,12 +41,12 @@ async def ws_channel(websocket: WebSocket, channel: str, token: str = Query(defa
         channel = WsChannel(channel)
     except ValueError:
         await websocket.accept()
-        await websocket.close(code=WsCloseCode.UNKNOWN_CHANNEL)
+        await websocket.close(code=WsCloseCode.NOT_FOUND)
         return
     session = await sessions.get_session(token)
     if channel in REQUIRES_AUTH and session is None:
         await websocket.accept()
-        await websocket.close(code=WsCloseCode.UNAUTHORIZED)
+        await websocket.close(code=WsCloseCode.FORBIDDEN)
         return
 
     user = WsUserInfo(
@@ -49,6 +56,14 @@ async def ws_channel(websocket: WebSocket, channel: str, token: str = Query(defa
 
     await manager.connect(channel, websocket, user_id=user.user_id, nickname=user.nickname)
     await manager.send(websocket, ConnectedMessage(channel=channel, user=user).model_dump())
+    if channel == WsChannel.CANVAS:
+        if canvas_service.started:
+            await manager.send(websocket, canvas_service.board_init_payload())
+        else:
+            await manager.send(
+                websocket,
+                _error(WsErrorCode.SERVICE_UNAVAILABLE, "Сервис холста временно недоступен"),
+            )
     if channel in PRESENCE:
         await manager.broadcast(channel, UserJoinedMessage(user=user).model_dump(), exclude=websocket)
 
@@ -65,19 +80,17 @@ async def ws_channel(websocket: WebSocket, channel: str, token: str = Query(defa
                 await manager.send(websocket, _error(WsErrorCode.INVALID_MESSAGE, "Неизвестный тип или неверный формат сообщения"))
                 continue
 
-            if isinstance(message, CANVAS_ONLY_TYPES):
+            handler = CANVAS_HANDLERS.get(type(message))
+            if handler is not None:
                 if channel != WsChannel.CANVAS:
                     await manager.send(websocket, _error(WsErrorCode.WRONG_CHANNEL, "Сообщение разрешено только в канале canvas"))
                     continue
-                await manager.broadcast(
-                    channel,
-                    PixelPlacedMessage(x=message.x, y=message.y, color=message.color, user=user).model_dump(),
-                )
+                await handler(message, user, websocket)
             elif isinstance(message, PingMessage):
                 await manager.send(websocket, PongMessage().model_dump())
     except WebSocketDisconnect:
         pass
     finally:
-        manager.disconnect(websocket)
+        await manager.disconnect(websocket)
         if channel in PRESENCE:
             await manager.broadcast(channel, UserLeftMessage(user=user).model_dump())
