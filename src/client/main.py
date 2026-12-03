@@ -1,6 +1,9 @@
 from client.api_client import ApiClient, ApiContext, get_api
 from client.styles import COLOR_DARK, page_wrapper, primary_button, setup_page_theme
 from client.views.auth import LoginView, RegisterView, ForgotPasswordView
+from client.views.clans import ClansView
+from client.views.clan import ClanView
+from client.views.create_clan import CreateClanView
 from client.views.home import HomeView
 import flet as ft
 
@@ -29,7 +32,10 @@ ROUTES = [
     ft.Route(index=True, component=HomeView),
     ft.Route(path="/auth/login", component=LoginView),
     ft.Route(path="/auth/register", component=RegisterView),
-    ft.Route(path="/auth/forgot", component=ForgotPasswordView)
+    ft.Route(path="/auth/forgot", component=ForgotPasswordView),
+    ft.Route(path="/clans", component=ClansView),
+    ft.Route(path="/clans/create", component=CreateClanView),
+    ft.Route(path="/clan/:clan_id", component=ClanView),
 ]
 
 
@@ -76,4 +82,4 @@ def main(page: ft.Page):
 
 
 if __name__ == "__main__":
-    ft.run(main, view=ft.AppView.WEB_BROWSER, port=8100)
+    ft.run(main, view=ft.AppView.WEB_BROWSER, port=8100) 
