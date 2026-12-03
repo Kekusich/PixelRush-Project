@@ -33,6 +33,9 @@ CONN_LABELS = {
     OFFLINE: ("Нет сети", COLOR_ERROR),
 }
 
+SECTION_LABEL_SPACING = 1.2
+TOOLS_WIDTH = 176
+
 
 def _hex_rgba(color: str) -> bytes:
     return bytes.fromhex(color.lstrip("#")) + b"\xff"
@@ -74,6 +77,66 @@ def connection_badge(state: str) -> ft.Container:
         bgcolor=COLOR_SURFACE,
         border_radius=10,
         padding=ft.Padding.symmetric(horizontal=12, vertical=8),
+    )
+
+
+def section_label(text: str) -> ft.Text:
+    return ft.Text(
+        text.upper(),
+        size=11,
+        weight=ft.FontWeight.W_700,
+        color=COLOR_LIGHT_DARK,
+        style=ft.TextStyle(letter_spacing=SECTION_LABEL_SPACING),
+    )
+
+
+def tool_button(label: str, icon: str, active: bool, on_click) -> ft.Container:
+    fg = ft.Colors.WHITE if active else COLOR_DARK
+    return ft.Container(
+        content=ft.Row(
+            [
+                ft.Icon(icon, size=18, color=fg),
+                ft.Text(label, size=14, weight=ft.FontWeight.W_600, color=fg),
+            ],
+            spacing=8,
+        ),
+        bgcolor=COLOR_DARK if active else COLOR_SURFACE,
+        border_radius=10,
+        padding=ft.Padding.symmetric(horizontal=14, vertical=11),
+        on_click=on_click,
+        ink=True,
+    )
+
+
+def zoom_button(icon: str, tooltip: str, on_click) -> ft.Container:
+    return ft.Container(
+        content=ft.Icon(icon, size=20, color=ft.Colors.WHITE),
+        width=44,
+        height=44,
+        bgcolor=COLOR_DARK,
+        border_radius=12,
+        alignment=ft.Alignment.CENTER,
+        tooltip=tooltip,
+        on_click=on_click,
+        ink=True,
+        shadow=ft.BoxShadow(blur_radius=6, color=ft.Colors.with_opacity(0.15, ft.Colors.BLACK)),
+    )
+
+
+def zoom_value_badge(text: str, icon: str = None) -> ft.Container:
+    return ft.Container(
+        content=ft.Row(
+            [
+                *([ft.Icon(icon, size=16, color=COLOR_DARK)] if icon else []),
+                ft.Text(text, size=13, weight=ft.FontWeight.W_700, color=COLOR_DARK),
+            ],
+            spacing=6,
+        ),
+        height=44,
+        bgcolor=COLOR_SURFACE,
+        border_radius=12,
+        padding=ft.Padding.symmetric(horizontal=12, vertical=0),
+        alignment=ft.Alignment.CENTER,
     )
 
 
@@ -236,6 +299,7 @@ def CanvasView():
         pos = board_cell(e.local_position.x, e.local_position.y)
         if pos is None:
             return
+        set_error(None)
         shared["ws"].send(
             {
                 "type": "place_pixel",
@@ -259,175 +323,187 @@ def CanvasView():
     def swatch(index: int) -> ft.Container:
         selected = index == color_idx
         return ft.Container(
-            width=46,
-            height=46,
+            width=44,
+            height=44,
             bgcolor=shared["palette"][index] if shared["palette"] else "#ffffff",
-            border_radius=10,
-            border=ft.Border.all(3, COLOR_DARK) if selected else ft.Border.all(1, "#ffffff40"),
+            border_radius=6,
+            border=(
+                ft.Border.all(3, COLOR_DARK)
+                if selected
+                else ft.Border.all(1, ft.Colors.with_opacity(0.18, COLOR_DARK))
+            ),
             on_click=lambda _: (set_color_idx(index), set_pipette(False)),
             ink=True,
-            shadow=ft.BoxShadow(blur_radius=4, color=ft.Colors.with_opacity(0.2, ft.Colors.BLACK)),
-        )
-
-    def zoom_button(icon, tooltip, on_click) -> ft.IconButton:
-        return ft.IconButton(
-            icon=icon,
-            tooltip=tooltip,
-            bgcolor=COLOR_SURFACE,
-            icon_color=COLOR_DARK,
-            on_click=on_click,
+            shadow=ft.BoxShadow(blur_radius=3, color=ft.Colors.with_opacity(0.12, ft.Colors.BLACK)),
         )
 
     board_px = BOARD_WIDTH * cell
-    palette_hex = (shared["palette"][color_idx] if shared["palette"] else "#000000").upper()
+    zoom_pct = round(cell / CELL_DEFAULT * 100)
+
+    board_children = []
+    if ready and png:
+        board_children.append(
+            ft.Image(
+                src=f"data:image/png;base64,{png}",
+                width=board_px,
+                height=board_px,
+                fit=ft.BoxFit.FILL,
+                filter_quality=ft.FilterQuality.NONE,
+                gapless_playback=True,
+                left=offset[0],
+                top=offset[1],
+            )
+        )
+        if hover:
+            board_children.append(
+                ft.Container(
+                    left=offset[0] + hover[0] * cell,
+                    top=offset[1] + hover[1] * cell,
+                    width=cell,
+                    height=cell,
+                    border=ft.Border.all(1, ft.Colors.with_opacity(0.45, ft.Colors.BLACK)),
+                    border_radius=2,
+                )
+            )
 
     board_area = ft.GestureDetector(
         content=ft.Container(
-            content=(
-                ft.Stack(
-                    [
-                        ft.Image(
-                            src_base64=png,
-                            width=board_px,
-                            height=board_px,
-                            fit=ft.BoxFit.FILL,
-                            filter_quality=ft.FilterQuality.NONE,
-                            gapless_playback=True,
-                            left=offset[0],
-                            top=offset[1],
-                        )
-                    ],
-                    expand=True,
-                )
-                if ready and png
-                else ft.Column(
-                    [
-                        ft.ProgressRing(stroke_width=3, width=28, height=28) if conn == ONLINE
-                        else ft.Icon(ft.Icons.WIFI_OFF, color=COLOR_LIGHT_DARK),
-                        ft.Text(
-                            "Загружаем холст…" if conn == ONLINE else CONN_LABELS[conn][0],
-                            color=COLOR_LIGHT_DARK,
-                        ),
-                    ],
-                    horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                    alignment=ft.MainAxisAlignment.CENTER,
-                    expand=True,
-                )
-            ),
-            bgcolor="#2e2833",
-            border_radius=16,
+            content=ft.Stack(board_children),
+            bgcolor=ft.Colors.WHITE,
             clip_behavior=ft.ClipBehavior.HARD_EDGE,
-            expand=True,
         ),
+        left=0,
+        top=0,
+        right=0,
+        bottom=0,
         mouse_cursor=ft.MouseCursor.MOVE,
         on_scroll=on_scroll,
         on_scale_update=on_scale_update,
-        on_double_tap_down=pick_color if pipette else place_pixel,
-        on_tap_down=pick_color if pipette else None,
+        on_tap_down=pick_color if pipette else place_pixel,
         on_hover=on_hover,
         on_exit=lambda _: set_hover(None),
-        expand=True,
     )
 
-    canvas_overlay = ft.Column(
-        [
-            ft.Container(expand=True),
-            ft.Row(
+    loading_overlay = None
+    if not ready or not png:
+        loading_overlay = ft.Container(
+            content=ft.Column(
                 [
-                    ft.Container(expand=True),
-                    zoom_button(ft.Icons.ADD, "Приблизить", lambda _: zoom_at(
-                        shared["viewport"][0] / 2, shared["viewport"][1] / 2, 1.25)),
-                    zoom_button(ft.Icons.REMOVE, "Отдалить", lambda _: zoom_at(
-                        shared["viewport"][0] / 2, shared["viewport"][1] / 2, 1 / 1.25)),
-                    zoom_button(
-                        ft.Icons.MY_LOCATION,
-                        "Показать всю доску",
-                        lambda: (set_cell(CELL_DEFAULT), center_board(CELL_DEFAULT)),
-                    ),
-                ],
-                spacing=8,
-            ),
-        ],
-    )
-
-    canvas_zone = ft.Stack([board_area, canvas_overlay], expand=True)
-
-    tools = ft.Column(
-        [
-            ft.Text("Цвет", size=16, weight=ft.FontWeight.BOLD, color=COLOR_DARK),
-            ft.Column([ft.Row([swatch(i * 4 + j) for j in range(4)], spacing=8) for i in range(4)], spacing=8),
-            ft.Container(height=8),
-            ft.Row(
-                [
-                    ft.Container(
-                        content=ft.Row(
-                            [
-                                ft.Icon(ft.Icons.COLORIZE, size=18, color=ft.Colors.WHITE if pipette else COLOR_DARK),
-                                ft.Text(
-                                    "Пипетка",
-                                    size=14,
-                                    weight=ft.FontWeight.W_600,
-                                    color=ft.Colors.WHITE if pipette else COLOR_DARK,
-                                ),
-                            ],
-                            spacing=6,
-                        ),
-                        bgcolor=COLOR_DARK if pipette else COLOR_SURFACE,
-                        border_radius=10,
-                        padding=ft.Padding.symmetric(horizontal=14, vertical=10),
-                        on_click=lambda _: set_pipette(not pipette),
-                        ink=True,
-                    ),
-                    ft.Container(
-                        content=ft.Row(
-                            [
-                                ft.Container(
-                                    width=16,
-                                    height=16,
-                                    bgcolor=palette_hex,
-                                    border_radius=4,
-                                    border=ft.Border.all(1, COLOR_DARK),
-                                ),
-                                ft.Text(palette_hex, size=13, color=COLOR_DARK),
-                            ],
-                            spacing=6,
-                        ),
-                        bgcolor=COLOR_SURFACE,
-                        border_radius=10,
-                        padding=ft.Padding.symmetric(horizontal=10, vertical=10),
-                    ),
-                ],
-                spacing=8,
-                wrap=True,
-            ),
-            ft.Container(height=4),
-            ft.Row(
-                [
-                    ft.ProgressRing(stroke_width=3, width=18, height=18) if cooldown > 0 else ft.Icon(
-                        ft.Icons.CHECK_CIRCLE, size=18, color=COLOR_SUCCESS),
+                    ft.ProgressRing(stroke_width=3, width=28, height=28, color=COLOR_DARK) if conn == ONLINE
+                    else ft.Icon(ft.Icons.WIFI_OFF, color=COLOR_LIGHT_DARK),
                     ft.Text(
-                        f"Кулдаун: {cooldown} с" if cooldown > 0 else "Можно ставить пиксель",
-                        size=13,
-                        color=COLOR_LIGHT_DARK if cooldown > 0 else COLOR_SUCCESS,
+                        "Загружаем холст…" if conn == ONLINE else CONN_LABELS[conn][0],
+                        color=COLOR_LIGHT_DARK,
                     ),
                 ],
-                spacing=8,
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                alignment=ft.MainAxisAlignment.CENTER,
+                spacing=12,
+                tight=True,
             ),
-            ft.Text(
-                f"Курсор: x={hover[0]}, y={hover[1]}" if hover else "Наведите курсор на холст",
-                size=12,
-                color=COLOR_LIGHT_DARK,
-            ),
-            ft.Text(
-                "Двойной клик — пиксель · колесо — зум · зажатая ЛКМ — перемещение",
-                size=11,
-                color=COLOR_LIGHT_DARK,
-            ),
-            *([message_banner(error)] if error else []),
-        ],
-        spacing=8,
-        scroll=ft.ScrollMode.AUTO,
+            left=0,
+            top=0,
+            right=0,
+            bottom=0,
+            alignment=ft.Alignment.CENTER,
+        )
+
+    header_overlay = ft.Container(
+        content=ft.Row(
+            [
+                ft.Text("PixelRush", size=28, weight=ft.FontWeight.BOLD, color=COLOR_DARK),
+                ft.Container(expand=True),
+                connection_badge(conn),
+                nav_button("На главную", on_click=lambda _: page.navigate("/")),
+            ],
+            spacing=12,
+        ),
+        padding=ft.Padding.symmetric(horizontal=24, vertical=16),
+        left=0,
+        top=0,
+        right=0,
     )
+
+    tools_overlay = ft.Container(
+        content=ft.Column(
+            [
+                section_label("Инструменты"),
+                tool_button(
+                    "Кисть",
+                    ft.Icons.BRUSH,
+                    not pipette,
+                    on_click=lambda _: set_pipette(False),
+                ),
+                tool_button(
+                    "Пипетка",
+                    ft.Icons.COLORIZE,
+                    pipette,
+                    on_click=lambda _: set_pipette(True),
+                ),
+                ft.Container(height=6),
+                section_label("Цвета"),
+                ft.Column(
+                    [ft.Row([swatch(i * 4 + j) for j in range(4)], spacing=8) for i in range(4)],
+                    spacing=8,
+                ),
+            ],
+            spacing=8,
+            tight=True,
+        ),
+        width=TOOLS_WIDTH,
+        bgcolor=ft.Colors.with_opacity(0.92, ft.Colors.WHITE),
+        border_radius=14,
+        padding=ft.Padding.all(14),
+        shadow=ft.BoxShadow(blur_radius=16, color=ft.Colors.with_opacity(0.12, ft.Colors.BLACK)),
+        right=16,
+        top=96,
+    )
+
+    bottom_controls = []
+    if error:
+        bottom_controls.append(message_banner(error))
+    if cooldown > 0:
+        bottom_controls.append(
+            zoom_value_badge(f"Кулдаун: {cooldown} с", icon=ft.Icons.HourglassTop)
+        )
+    bottom_controls.append(
+        ft.Row(
+            [
+                ft.Column(
+                    [
+                        zoom_button(
+                            ft.Icons.ADD,
+                            "Приблизить",
+                            lambda _: zoom_at(
+                                shared["viewport"][0] / 2, shared["viewport"][1] / 2, 1.25
+                            ),
+                        ),
+                        zoom_button(
+                            ft.Icons.REMOVE,
+                            "Отдалить",
+                            lambda _: zoom_at(
+                                shared["viewport"][0] / 2, shared["viewport"][1] / 2, 1 / 1.25
+                            ),
+                        ),
+                    ],
+                    spacing=8,
+                    tight=True,
+                ),
+                zoom_value_badge(f"{zoom_pct}%"),
+            ],
+            spacing=8,
+        ),
+    )
+    bottom_overlay = ft.Container(
+        content=ft.Column(bottom_controls, spacing=8, tight=True),
+        left=20,
+        bottom=20,
+    )
+
+    stack_children = [board_area]
+    if loading_overlay is not None:
+        stack_children.append(loading_overlay)
+    stack_children += [header_overlay, tools_overlay, bottom_overlay]
 
     if not api.token:
         return ft.View(
@@ -457,43 +533,7 @@ def CanvasView():
         bgcolor=ft.Colors.TRANSPARENT,
         controls=[
             ft.Container(
-                content=ft.Column(
-                    [
-                        ft.Container(
-                            content=ft.Row(
-                                [
-                                    nav_button(
-                                        "В меню",
-                                        icon=ft.Icons.ARROW_BACK,
-                                        on_click=lambda _: page.navigate("/"),
-                                    ),
-                                    ft.Container(expand=True),
-                                    connection_badge(conn),
-                                ],
-                                spacing=12,
-                            ),
-                            padding=ft.Padding.symmetric(horizontal=24, vertical=16),
-                        ),
-                        ft.Row(
-                            [
-                                ft.Container(content=canvas_zone, expand=True, padding=ft.Padding.only(left=16)),
-                                ft.Container(
-                                    content=tools,
-                                    width=300,
-                                    bgcolor=ft.Colors.with_opacity(0.6, COLOR_SURFACE),
-                                    border_radius=16,
-                                    margin=ft.Margin.all(12),
-                                    padding=ft.Padding.all(16),
-                                    expand=True,
-                                ),
-                            ],
-                            expand=True,
-                            spacing=0,
-                        ),
-                    ],
-                    expand=True,
-                    spacing=0,
-                ),
+                content=ft.Stack(stack_children),
                 gradient=PAGE_GRADIENT,
                 expand=True,
             )
