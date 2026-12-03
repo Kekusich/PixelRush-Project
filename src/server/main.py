@@ -13,7 +13,7 @@ from server.core.redis import get_redis, pool, pool_binary
 from server.exceptions import AppException
 from server.models import Base
 from server.settings import settings
-from server.services import canvas_service
+from server.services.canvas_service import canvas_service
 from server.wbsockets.router import router as ws_router
 
 
