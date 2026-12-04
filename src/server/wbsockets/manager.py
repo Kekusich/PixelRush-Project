@@ -59,7 +59,7 @@ class ConnectionManager:
 
     async def broadcast(self, channel: str, payload: dict, exclude: WebSocket | None = None) -> None:
         dead: list[WebSocket] = []
-        for ws in self._rooms.get(channel, set()):
+        for ws in list(self._rooms.get(channel, ())):
             if ws is exclude:
                 continue
             if not await self.send(ws, payload):
