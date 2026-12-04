@@ -111,7 +111,6 @@ class ApiClient:
                 await self.forget_session()
             return False
         except httpx.RequestError:
-            self.clear_token()
             return False
 
     async def forget_session(self) -> None:
