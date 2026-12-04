@@ -3,6 +3,7 @@ from typing import Any
 
 class AppException(Exception):
     status_code: int = 500
+    error: str = "internal_error"
     template: str = "Internal server error"
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:

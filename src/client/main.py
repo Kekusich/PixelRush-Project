@@ -1,6 +1,7 @@
 from client.api_client import ApiClient, ApiContext, get_api
 from client.styles import COLOR_DARK, page_wrapper, primary_button, setup_page_theme
 from client.views.auth import LoginView, RegisterView, ForgotPasswordView
+from client.views.canvas import CanvasView
 from client.views.home import HomeView
 import flet as ft
 
@@ -29,7 +30,8 @@ ROUTES = [
     ft.Route(index=True, component=HomeView),
     ft.Route(path="/auth/login", component=LoginView),
     ft.Route(path="/auth/register", component=RegisterView),
-    ft.Route(path="/auth/forgot", component=ForgotPasswordView)
+    ft.Route(path="/auth/forgot", component=ForgotPasswordView),
+    ft.Route(path="/canvas", component=CanvasView)
 ]
 
 
