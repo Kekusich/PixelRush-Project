@@ -167,6 +167,8 @@ def CanvasView():
             await asyncio.sleep(PNG_INTERVAL_SECONDS)
 
     async def mount() -> None:
+        if not api.token:
+            return
         def on_resized(e: ft.PageResizeEvent) -> None:
             shared["viewport"] = (float(e.width), float(e.height))
             if not shared["user_moved"]:
