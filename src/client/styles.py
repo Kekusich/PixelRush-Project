@@ -19,6 +19,8 @@ PAGE_GRADIENT = ft.LinearGradient(
     colors=[COLOR_BG_TOP, COLOR_BG_BOTTOM],
 )
 
+SECTION_LABEL_SPACING = 1.2
+
 
 def setup_page_theme(page: ft.Page):
     page.title = "PixelRush"
@@ -162,4 +164,94 @@ def styled_input(
             ),
         ],
         spacing=5,
+    )
+
+def section_label(text: str) -> ft.Text:
+    return ft.Text(
+        text.upper(),
+        size=11,
+        weight=ft.FontWeight.W_700,
+        color=COLOR_LIGHT_DARK,
+        style=ft.TextStyle(letter_spacing=SECTION_LABEL_SPACING),
+    )
+
+
+def tool_button(
+    label: str, icon: str, active: bool, on_click, width: int | None = None
+) -> ft.Container:
+    fg = ft.Colors.WHITE if active else COLOR_DARK
+    return ft.Container(
+        content=ft.Row(
+            [
+                ft.Icon(icon, size=18, color=fg),
+                ft.Text(label, size=14, weight=ft.FontWeight.W_600, color=fg),
+            ],
+            spacing=8,
+        ),
+        width=width,
+        bgcolor=COLOR_DARK if active else COLOR_SURFACE,
+        border_radius=10,
+        padding=ft.Padding.symmetric(horizontal=14, vertical=11),
+        animate=ft.Animation(180, ft.AnimationCurve.EASE_IN_OUT),
+        on_click=on_click,
+        ink=True,
+    )
+
+
+def zoom_button(icon: str, tooltip: str, on_click) -> ft.Container:
+    return ft.Container(
+        content=ft.Icon(icon, size=20, color=ft.Colors.WHITE),
+        width=44,
+        height=44,
+        bgcolor=COLOR_DARK,
+        border_radius=12,
+        alignment=ft.Alignment.CENTER,
+        tooltip=tooltip,
+        on_click=on_click,
+        ink=True,
+        shadow=ft.BoxShadow(blur_radius=6, color=ft.Colors.with_opacity(0.15, ft.Colors.BLACK)),
+    )
+
+
+def value_badge(
+    text: str, icon: str = None, on_click=None, tooltip: str = None
+) -> ft.Container:
+    return ft.Container(
+        content=ft.Row(
+            [
+                *([ft.Icon(icon, size=16, color=COLOR_DARK)] if icon else []),
+                ft.Text(text, size=13, weight=ft.FontWeight.W_700, color=COLOR_DARK),
+            ],
+            spacing=6,
+        ),
+        height=44,
+        bgcolor=COLOR_SURFACE,
+        border_radius=12,
+        padding=ft.Padding.symmetric(horizontal=12, vertical=0),
+        alignment=ft.Alignment.CENTER,
+        on_click=on_click,
+        tooltip=tooltip,
+        ink=on_click is not None,
+    )
+
+
+def color_swatch(
+    color: str, selected: bool, on_click, size: int = 38
+) -> ft.Container:
+    return ft.Container(
+        width=size,
+        height=size,
+        bgcolor=color,
+        border_radius=6,
+        border=(
+            ft.Border.all(3, COLOR_DARK)
+            if selected
+            else ft.Border.all(1, ft.Colors.with_opacity(0.18, COLOR_DARK))
+        ),
+        scale=1.08 if selected else 1.0,
+        animate=ft.Animation(150, ft.AnimationCurve.EASE_OUT),
+        animate_scale=ft.Animation(150, ft.AnimationCurve.EASE_OUT),
+        on_click=on_click,
+        ink=True,
+        shadow=ft.BoxShadow(blur_radius=3, color=ft.Colors.with_opacity(0.12, ft.Colors.BLACK)),
     )
