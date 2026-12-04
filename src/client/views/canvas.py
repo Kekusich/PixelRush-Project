@@ -8,14 +8,18 @@ import flet as ft
 
 from client.api_client import get_api
 from client.styles import (
+    COLOR_CANVAS_BG,
+    COLOR_CANVAS_BORDER,
     COLOR_DARK,
-    COLOR_ERROR,
     COLOR_LIGHT_DARK,
-    COLOR_SURFACE,
-    COLOR_SUCCESS,
     PAGE_GRADIENT,
+    color_swatch,
     message_banner,
     nav_button,
+    section_label,
+    tool_button,
+    value_badge,
+    zoom_button,
 )
 from client.ws_client import CONNECTING, OFFLINE, ONLINE, WsClient
 from shared.board import BOARD_HEIGHT, BOARD_WIDTH
@@ -25,9 +29,6 @@ CELL_MAX = 40.0
 CELL_DEFAULT = 6.0
 PNG_INTERVAL_SECONDS = 0.1
 BOARD_MARGIN = 60.0
-
-SECTION_LABEL_SPACING = 1.2
-TOOLS_WIDTH = 176
 
 
 def _hex_rgba(color: str) -> bytes:
@@ -55,71 +56,6 @@ def _board_png_base64(board: bytearray, palette_rgb: list[bytes], width: int, he
 
 def _clamp(value: float, lo: float, hi: float) -> float:
     return max(lo, min(hi, value))
-
-
-def section_label(text: str) -> ft.Text:
-    return ft.Text(
-        text.upper(),
-        size=11,
-        weight=ft.FontWeight.W_700,
-        color=COLOR_LIGHT_DARK,
-        style=ft.TextStyle(letter_spacing=SECTION_LABEL_SPACING),
-    )
-
-
-def tool_button(label: str, icon: str, active: bool, on_click, width: int | None = None) -> ft.Container:
-    fg = ft.Colors.WHITE if active else COLOR_DARK
-    return ft.Container(
-        content=ft.Row(
-            [
-                ft.Icon(icon, size=18, color=fg),
-                ft.Text(label, size=14, weight=ft.FontWeight.W_600, color=fg),
-            ],
-            spacing=8,
-        ),
-        width=width,
-        bgcolor=COLOR_DARK if active else COLOR_SURFACE,
-        border_radius=10,
-        padding=ft.Padding.symmetric(horizontal=14, vertical=11),
-        animate=ft.Animation(180, ft.AnimationCurve.EASE_IN_OUT),
-        on_click=on_click,
-        ink=True,
-    )
-
-
-def zoom_button(icon: str, tooltip: str, on_click) -> ft.Container:
-    return ft.Container(
-        content=ft.Icon(icon, size=20, color=ft.Colors.WHITE),
-        width=44,
-        height=44,
-        bgcolor=COLOR_DARK,
-        border_radius=12,
-        alignment=ft.Alignment.CENTER,
-        tooltip=tooltip,
-        on_click=on_click,
-        ink=True,
-        shadow=ft.BoxShadow(blur_radius=6, color=ft.Colors.with_opacity(0.15, ft.Colors.BLACK)),
-    )
-
-
-def zoom_value_badge(text: str, icon: str = None, on_click=None, tooltip: str = None) -> ft.Container:
-    return ft.Container(
-        content=ft.Row(
-            [
-                *([ft.Icon(icon, size=16, color=COLOR_DARK)] if icon else []),
-                ft.Text(text, size=13, weight=ft.FontWeight.W_700, color=COLOR_DARK),
-            ],
-            spacing=6,
-        ),
-        height=44,
-        bgcolor=COLOR_SURFACE,
-        border_radius=12,
-        padding=ft.Padding.symmetric(horizontal=12, vertical=0),
-        alignment=ft.Alignment.CENTER,
-        on_click=on_click,
-        tooltip=tooltip,
-        ink=on_click is not None,
-    )
 
 
 @ft.component
@@ -205,8 +141,10 @@ def CanvasView():
             board_ref.current = bytearray(data["pixels"])
             shared["dirty"] = True
             if not shared["centered"]:
+                if page.width and page.height:
+                    shared["viewport"] = (float(page.width), float(page.height))
                 shared["centered"] = True
-                center_board(cell)
+                center_board(shared["cell"])
             set_ready(True)
         elif msg_type == "pixel_placed":
             x, y, color = data["x"], data["y"], data["color"]
@@ -231,6 +169,10 @@ def CanvasView():
     async def mount() -> None:
         def on_resized(e: ft.PageResizeEvent) -> None:
             shared["viewport"] = (float(e.width), float(e.height))
+            if not shared["user_moved"]:
+                center_board(shared["cell"])
+            else:
+                update_view(shared["offset"])
 
         page.on_resize = on_resized
         ws = WsClient(on_message=handle_message, on_state=set_conn)
@@ -270,6 +212,7 @@ def CanvasView():
         return None
 
     def zoom_at(px: float, py: float, factor: float) -> None:
+        shared["user_moved"] = True
         cur_cell = shared["cell"]
         new_cell = _clamp(cur_cell * factor, CELL_MIN, CELL_MAX)
         if new_cell == cur_cell:
@@ -279,6 +222,7 @@ def CanvasView():
         update_view((px - (px - ox) * ratio, py - (py - oy) * ratio), new_cell)
 
     def pan_by(dx: float, dy: float) -> None:
+        shared["user_moved"] = True
         ox, oy = shared["offset"]
         update_view((ox + dx, oy + dy))
 
@@ -327,24 +271,12 @@ def CanvasView():
         set_hover(board_cell(e.local_position.x, e.local_position.y))
 
     def swatch(index: int) -> ft.Container:
-        selected = index == color_idx
-        return ft.Container(
-            width=38,
-            height=38,
-            bgcolor=shared["palette"][index] if shared["palette"] else "#ffffff",
-            border_radius=6,
-            border=(
-                ft.Border.all(3, COLOR_DARK)
-                if selected
-                else ft.Border.all(1, ft.Colors.with_opacity(0.18, COLOR_DARK))
-            ),
-            scale=1.08 if selected else 1.0,
-            animate=ft.Animation(150, ft.AnimationCurve.EASE_OUT),
-            animate_scale=ft.Animation(150, ft.AnimationCurve.EASE_OUT),
+        return color_swatch(
+            color=shared["palette"][index] if shared["palette"] else "#ffffff",
+            selected=index == color_idx,
             on_click=lambda _: (set_color_idx(index), set_pipette(False)),
-            ink=True,
-            shadow=ft.BoxShadow(blur_radius=3, color=ft.Colors.with_opacity(0.12, ft.Colors.BLACK)),
         )
+
     board_px = BOARD_WIDTH * cell
     zoom_pct = round(cell / CELL_DEFAULT * 100)
 
@@ -363,7 +295,7 @@ def CanvasView():
                 bgcolor=ft.Colors.WHITE,
                 left=offset[0] - 2,
                 top=offset[1] - 2,
-                border=ft.Border.all(2, COLOR_DARK),
+                border=ft.Border.all(2, COLOR_CANVAS_BORDER),
                 shadow=ft.BoxShadow(
                     blur_radius=18,
                     spread_radius=2,
@@ -386,7 +318,7 @@ def CanvasView():
     board_area = ft.GestureDetector(
         content=ft.Container(
             content=ft.Stack(board_children),
-            bgcolor="#E2E5E9",
+            bgcolor=COLOR_CANVAS_BG,
             clip_behavior=ft.ClipBehavior.HARD_EDGE,
         ),
         left=0,
@@ -434,7 +366,7 @@ def CanvasView():
                 ft.Text("PixelRush", size=28, weight=ft.FontWeight.BOLD, color=COLOR_DARK),
                 ft.Container(expand=True),
                 ft.Container(
-                    content=zoom_value_badge(f"Кулдаун: {cooldown} с", icon=ft.Icons.HOURGLASS_TOP),
+                    content=value_badge(f"Кулдаун: {cooldown} с", icon=ft.Icons.HOURGLASS_TOP),
                     opacity=1.0 if cooldown > 0 else 0.0,
                     scale=1.0 if cooldown > 0 else 0.92,
                     offset=ft.Offset(0, 0) if cooldown > 0 else ft.Offset(0, -0.25),
@@ -530,7 +462,7 @@ def CanvasView():
                     spacing=8,
                     tight=True,
                 ),
-                zoom_value_badge(
+                value_badge(
                     f"{zoom_pct}%",
                     tooltip="Сбросить масштаб (100%)",
                     on_click=lambda _: zoom_at(
