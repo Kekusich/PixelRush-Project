@@ -169,17 +169,19 @@ class CanvasService:
             return
         stats = dict(self._stats)
         self._stats.clear()
+        had_changes = self._changed
+        self._changed = False
         try:
             async with self._repo_provider() as repo:
-                if self._changed:
+                if had_changes:
                     await repo.save_snapshot(bytes(self._board))
                 await repo.add_pixel_counts(stats)
         except Exception:
+            if had_changes:
+                self._changed = True
             for user_id, added in stats.items():
                 self._stats[user_id] = self._stats.get(user_id, 0) + added
             logger.warning("canvas: не удалось записать снапшот в PostgreSQL")
-        else:
-            self._changed = False
         await self._sync_board_to_redis()
 
 
