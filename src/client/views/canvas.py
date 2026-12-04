@@ -21,7 +21,7 @@ from client.styles import (
     value_badge,
     zoom_button,
 )
-from client.ws_client import CONNECTING, OFFLINE, ONLINE, WsClient
+from client.ws_client import CONNECTING, ONLINE, WsClient
 from shared.board import BOARD_HEIGHT, BOARD_WIDTH
 
 CELL_MIN = 2.0
