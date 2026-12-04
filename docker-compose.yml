@@ -49,3 +49,4 @@ services:
 
 volumes:
   pixelrush_pgdata:
+  pixelrush_redisdata:
