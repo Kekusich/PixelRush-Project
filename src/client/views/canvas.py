@@ -25,7 +25,6 @@ CELL_MAX = 40.0
 CELL_DEFAULT = 6.0
 PNG_INTERVAL_SECONDS = 0.1
 BOARD_MARGIN = 60.0
-VIEWPORT_DEFAULT = (900.0, 600.0)
 
 SECTION_LABEL_SPACING = 1.2
 TOOLS_WIDTH = 176
@@ -82,6 +81,7 @@ def tool_button(label: str, icon: str, active: bool, on_click, width: int | None
         bgcolor=COLOR_DARK if active else COLOR_SURFACE,
         border_radius=10,
         padding=ft.Padding.symmetric(horizontal=14, vertical=11),
+        animate=ft.Animation(180, ft.AnimationCurve.EASE_IN_OUT),
         on_click=on_click,
         ink=True,
     )
@@ -102,7 +102,7 @@ def zoom_button(icon: str, tooltip: str, on_click) -> ft.Container:
     )
 
 
-def zoom_value_badge(text: str, icon: str = None) -> ft.Container:
+def zoom_value_badge(text: str, icon: str = None, on_click=None, tooltip: str = None) -> ft.Container:
     return ft.Container(
         content=ft.Row(
             [
@@ -116,6 +116,9 @@ def zoom_value_badge(text: str, icon: str = None) -> ft.Container:
         border_radius=12,
         padding=ft.Padding.symmetric(horizontal=12, vertical=0),
         alignment=ft.Alignment.CENTER,
+        on_click=on_click,
+        tooltip=tooltip,
+        ink=on_click is not None,
     )
 
 
@@ -134,16 +137,18 @@ def CanvasView():
     png, set_png = ft.use_state(None)
     hover, set_hover = ft.use_state(None)
     error, set_error = ft.use_state(None)
+    dragging, set_dragging = ft.use_state(False)
 
     board_ref = ft.use_ref(bytearray(BOARD_WIDTH * BOARD_HEIGHT))
     shared_ref = ft.use_ref(
         {
-            "viewport": VIEWPORT_DEFAULT,
+            "viewport": (float(page.width or 0.0), float(page.height or 0.0)),
             "palette": [],
             "palette_rgb": [],
             "cooldown_seconds": 5,
             "dirty": False,
             "centered": False,
+            "user_moved": False,
             "dragging": False,
             "offset": (0.0, 0.0),
             "cell": CELL_DEFAULT,
@@ -155,9 +160,11 @@ def CanvasView():
     shared = shared_ref.current
 
     def clamp_offset(ox: float, oy: float, cell_value: float) -> tuple[float, float]:
+        vw, vh = shared["viewport"]
+        if vw <= 0 or vh <= 0:
+            return (ox, oy)
         board_w = BOARD_WIDTH * cell_value
         board_h = BOARD_HEIGHT * cell_value
-        vw, vh = shared["viewport"]
         return (
             _clamp(ox, BOARD_MARGIN - board_w, vw - BOARD_MARGIN),
             _clamp(oy, BOARD_MARGIN - board_h, vh - BOARD_MARGIN),
@@ -165,6 +172,8 @@ def CanvasView():
 
     def center_board(cell_value: float) -> None:
         vw, vh = shared["viewport"]
+        if vw <= 0 or vh <= 0:
+            return
         update_view(
             ((vw - BOARD_WIDTH * cell_value) / 2, (vh - BOARD_HEIGHT * cell_value) / 2),
             cell_value,
@@ -275,6 +284,7 @@ def CanvasView():
 
     def on_pan_start(e: ft.DragStartEvent) -> None:
         shared["dragging"] = True
+        set_dragging(True)
         set_hover(None)
 
     def on_pan_update(e: ft.DragUpdateEvent) -> None:
@@ -282,6 +292,7 @@ def CanvasView():
 
     def on_pan_end(e: ft.DragEndEvent) -> None:
         shared["dragging"] = False
+        set_dragging(False)
 
     def on_scroll(e: ft.ScrollEvent) -> None:
         zoom_at(e.local_position.x, e.local_position.y, 1.1 if e.scroll_delta.y < 0 else 1 / 1.1)
@@ -327,11 +338,13 @@ def CanvasView():
                 if selected
                 else ft.Border.all(1, ft.Colors.with_opacity(0.18, COLOR_DARK))
             ),
+            scale=1.08 if selected else 1.0,
+            animate=ft.Animation(150, ft.AnimationCurve.EASE_OUT),
+            animate_scale=ft.Animation(150, ft.AnimationCurve.EASE_OUT),
             on_click=lambda _: (set_color_idx(index), set_pipette(False)),
             ink=True,
             shadow=ft.BoxShadow(blur_radius=3, color=ft.Colors.with_opacity(0.12, ft.Colors.BLACK)),
         )
-
     board_px = BOARD_WIDTH * cell
     zoom_pct = round(cell / CELL_DEFAULT * 100)
 
@@ -380,7 +393,7 @@ def CanvasView():
         top=0,
         right=0,
         bottom=0,
-        mouse_cursor=ft.MouseCursor.MOVE,
+        mouse_cursor=ft.MouseCursor.GRABBING if dragging else ft.MouseCursor.BASIC,
         on_scroll=on_scroll,
         on_pan_start=on_pan_start,
         on_pan_update=on_pan_update,
@@ -420,9 +433,22 @@ def CanvasView():
             [
                 ft.Text("PixelRush", size=28, weight=ft.FontWeight.BOLD, color=COLOR_DARK),
                 ft.Container(expand=True),
+                ft.Container(
+                    content=zoom_value_badge(f"Кулдаун: {cooldown} с", icon=ft.Icons.HOURGLASS_TOP),
+                    opacity=1.0 if cooldown > 0 else 0.0,
+                    scale=1.0 if cooldown > 0 else 0.92,
+                    offset=ft.Offset(0, 0) if cooldown > 0 else ft.Offset(0, -0.25),
+                    animate_opacity=ft.Animation(240, ft.AnimationCurve.EASE_OUT),
+                    animate_scale=ft.Animation(240, ft.AnimationCurve.EASE_OUT_BACK),
+                    animate_offset=ft.Animation(240, ft.AnimationCurve.EASE_OUT),
+                    ignore_interactions=cooldown <= 0,
+                ),
+                ft.Container(expand=True),
                 nav_button("На главную", on_click=lambda _: page.navigate("/")),
             ],
             spacing=12,
+            height=44,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
         ),
         padding=ft.Padding.symmetric(horizontal=24, vertical=16),
         left=0,
@@ -481,10 +507,6 @@ def CanvasView():
     bottom_controls = []
     if error:
         bottom_controls.append(message_banner(error))
-    if cooldown > 0:
-        bottom_controls.append(
-            zoom_value_badge(f"Кулдаун: {cooldown} с", icon=ft.Icons.HOURGLASS_TOP)
-        )
     bottom_controls.append(
         ft.Row(
             [
@@ -508,9 +530,18 @@ def CanvasView():
                     spacing=8,
                     tight=True,
                 ),
-                zoom_value_badge(f"{zoom_pct}%"),
+                zoom_value_badge(
+                    f"{zoom_pct}%",
+                    tooltip="Сбросить масштаб (100%)",
+                    on_click=lambda _: zoom_at(
+                        shared["viewport"][0] / 2,
+                        shared["viewport"][1] / 2,
+                        CELL_DEFAULT / shared["cell"],
+                    ),
+                ),
             ],
             spacing=8,
+            vertical_alignment=ft.CrossAxisAlignment.END,
         ),
     )
     bottom_overlay = ft.Container(
