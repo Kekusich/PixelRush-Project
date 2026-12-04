@@ -5,7 +5,7 @@ from urllib.parse import urlencode
 import websockets
 
 from client.config import WS_BASE_URL
-from shared.enums import WsConnectionState
+from shared.enums import WsCloseCode, WsConnectionState
 
 
 _QUEUE_SIZE = 128
@@ -35,21 +35,29 @@ class WsClient:
             await self.close()
         self._channel = channel
         self._token = token
-        while not self._outgoing.empty():
-            self._outgoing.get_nowait()
+        self._clear_outgoing()
         self._stop.clear()
         self._task = asyncio.create_task(self._run())
         self._sender_task = asyncio.create_task(self._sender())
 
-    def send(self, payload: dict) -> None:
+    def send(self, payload: dict) -> bool:
+        if not self._online.is_set() or self._ws is None:
+            return False
         try:
             self._outgoing.put_nowait(payload)
+            return True
         except asyncio.QueueFull:
+            return False
+
+    def _clear_outgoing(self) -> None:
+        while not self._outgoing.empty():
             try:
-                self._outgoing.get_nowait()
-                self._outgoing.put_nowait(payload)
+                item = self._outgoing.get_nowait()
+                if item is None:
+                    self._outgoing.put_nowait(None)
+                    break
             except asyncio.QueueEmpty:
-                pass
+                break
 
     async def _run(self) -> None:
         url = f"{WS_BASE_URL}/ws/{self._channel}?{urlencode({'token': self._token})}"
@@ -68,7 +76,12 @@ class WsClient:
                     finally:
                         self._ws = None
                         self._online.clear()
-            except (websockets.ConnectionClosed, OSError):
+                        self._clear_outgoing()
+            except websockets.ConnectionClosed as exc:
+                if exc.code in (WsCloseCode.FORBIDDEN, WsCloseCode.NOT_FOUND):
+                    self._set_state(WsConnectionState.OFFLINE)
+                    return
+            except OSError:
                 pass
             if self._stop.is_set():
                 break
@@ -96,28 +109,13 @@ class WsClient:
             await self._deliver(payload)
 
     async def _deliver(self, payload: dict) -> None:
-        while not self._stop.is_set():
-            await self._online.wait()
-            ws = self._ws
-            if ws is None:
-                await asyncio.sleep(0.05)
-                continue
-            try:
-                await ws.send(json.dumps(payload))
-                return
-            except (websockets.ConnectionClosed, OSError):
-                await asyncio.sleep(0.1)
-        self._requeue(payload)
-
-    def _requeue(self, payload: dict) -> None:
+        ws = self._ws
+        if ws is None or not self._online.is_set():
+            return
         try:
-            self._outgoing.put_nowait(payload)
-        except asyncio.QueueFull:
-            try:
-                self._outgoing.get_nowait()
-                self._outgoing.put_nowait(payload)
-            except asyncio.QueueEmpty:
-                pass
+            await ws.send(json.dumps(payload))
+        except (websockets.ConnectionClosed, OSError):
+            pass
 
     def _set_state(self, state: str) -> None:
         if self._on_state is not None:
@@ -126,7 +124,11 @@ class WsClient:
     async def close(self) -> None:
         self._stop.set()
         self._online.set()
-        await self._outgoing.put(None)
+        self._clear_outgoing()
+        try:
+            self._outgoing.put_nowait(None)
+        except asyncio.QueueFull:
+            pass
         ws = self._ws
         if ws is not None:
             try:
