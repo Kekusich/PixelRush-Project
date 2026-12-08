@@ -89,11 +89,14 @@ class WsClient:
             await asyncio.sleep(backoff)
             backoff = min(backoff * 2, _BACKOFF_MAX)
 
-    async def _dispatch(self, raw) -> None:
-        try:
-            data = json.loads(raw)
-        except ValueError:
-            return
+    async def _dispatch(self, raw: str | bytes) -> None:
+        if isinstance(raw, bytes):
+            data = raw
+        else:
+            try:
+                data = json.loads(raw)
+            except ValueError:
+                return
         try:
             result = self._on_message(data)
             if asyncio.iscoroutine(result):
