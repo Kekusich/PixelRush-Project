@@ -27,8 +27,13 @@ def setup_page_theme(page: ft.Page):
     page.theme_mode = ft.ThemeMode.LIGHT
     page.padding = 0
     page.bgcolor = ft.Colors.TRANSPARENT
-    page.theme = ft.Theme(
-        font_family="Comic Sans MS",
+
+    page.fonts = {
+        "ComicSans": "fonts/comic.ttf",
+    }
+
+    theme = ft.Theme(
+        font_family="ComicSans",
         page_transitions=ft.PageTransitionsTheme(
             android=ft.PageTransitionTheme.NONE,
             ios=ft.PageTransitionTheme.NONE,
@@ -37,6 +42,8 @@ def setup_page_theme(page: ft.Page):
             windows=ft.PageTransitionTheme.NONE,
         ),
     )
+    page.theme = theme
+    page.dark_theme = theme
 
 
 def page_wrapper(content: ft.Control) -> ft.Container:
