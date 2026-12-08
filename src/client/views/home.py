@@ -8,7 +8,6 @@ from client.styles import (
     PAGE_GRADIENT,
     header,
     nav_button,
-    page_wrapper,
     text_button,
 )
 
@@ -53,32 +52,11 @@ def HomeView():
     page = ft.context.page
     api = get_api()
 
-    def check_auth():
-        if not api.token:
-            page.navigate("/auth/login")
-
-    ft.use_effect(check_auth, [api.token])
-
     async def handle_logout(e=None):
         try:
             await api.logout()
         finally:
-            await page.push_route("/auth/login")
-
-    if not api.token:
-        return ft.View(
-            route="/",
-            padding=0,
-            bgcolor=ft.Colors.TRANSPARENT,
-            controls=[
-                page_wrapper(
-                    ft.Column(
-                        [ft.ProgressRing()],
-                        horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                    )
-                )
-            ],
-        )
+            page.navigate("/auth/login")
 
     top_bar = ft.Container(
         content=header(
