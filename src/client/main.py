@@ -1,6 +1,6 @@
 from client.api_client import ApiClient, ApiContext, get_api
 from client.styles import COLOR_DARK, page_wrapper, primary_button, setup_page_theme
-from client.views.auth import LoginView, RegisterView, ForgotPasswordView
+from client.views.auth import ForgotPasswordView, LoginView, RegisterView
 from client.views.canvas import CanvasView
 from client.views.home import HomeView
 import flet as ft
@@ -26,12 +26,59 @@ def NotFoundView():
     )
 
 
+def protected(view_component):
+    @ft.component
+    def GuardedView():
+        page = ft.context.page
+        api = get_api()
+
+        def redirect_if_guest():
+            if not api.token:
+                page.navigate("/auth/login")
+
+        ft.use_effect(redirect_if_guest, [api.token])
+
+        if not api.token:
+            return ft.View(padding=0, controls=[])
+
+        return view_component()
+
+    return GuardedView
+
+
+def guest_only(view_component):
+    @ft.component
+    def GuestView():
+        page = ft.context.page
+        api = get_api()
+
+        def redirect_if_authed():
+            if api.token:
+                page.navigate("/")
+
+        ft.use_effect(redirect_if_authed, [api.token])
+
+        if api.token:
+            return ft.View(padding=0, controls=[])
+
+        return view_component()
+
+    return GuestView
+
+
+ProtectedHomeView = protected(HomeView)
+ProtectedCanvasView = protected(CanvasView)
+
+GuestLoginView = guest_only(LoginView)
+GuestRegisterView = guest_only(RegisterView)
+GuestForgotPasswordView = guest_only(ForgotPasswordView)
+
 ROUTES = [
-    ft.Route(index=True, component=HomeView),
-    ft.Route(path="/auth/login", component=LoginView),
-    ft.Route(path="/auth/register", component=RegisterView),
-    ft.Route(path="/auth/forgot", component=ForgotPasswordView),
-    ft.Route(path="/canvas", component=CanvasView)
+    ft.Route(index=True, component=ProtectedHomeView),
+    ft.Route(path="/auth/login", component=GuestLoginView),
+    ft.Route(path="/auth/register", component=GuestRegisterView),
+    ft.Route(path="/auth/forgot", component=GuestForgotPasswordView),
+    ft.Route(path="/canvas", component=ProtectedCanvasView),
 ]
 
 
