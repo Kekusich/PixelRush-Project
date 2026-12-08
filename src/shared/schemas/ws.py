@@ -38,23 +38,6 @@ class UserLeftMessage(BaseSchema):
     user: WsUserInfo
 
 
-class PixelPlacedMessage(BaseSchema):
-    type: Literal["pixel_placed"] = "pixel_placed"
-    x: int
-    y: int
-    color: str
-    user: WsUserInfo
-
-
-class BoardInitMessage(BaseSchema):
-    type: Literal["board_init"] = "board_init"
-    width: int
-    height: int
-    palette: list[str]
-    cooldown_seconds: int
-    pixels: list[int]
-
-
 class CooldownMessage(BaseSchema):
     type: Literal["cooldown"] = "cooldown"
     retry_after: int
