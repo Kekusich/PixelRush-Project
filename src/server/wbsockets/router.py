@@ -54,16 +54,22 @@ async def ws_channel(websocket: WebSocket, channel: str, token: str = Query(defa
         nickname=session["nickname"] if session else "guest",
     )
 
-    await manager.connect(channel, websocket, user_id=user.user_id, nickname=user.nickname)
+    await manager.connect(channel, websocket, user_id=user.user_id, nickname=user.nickname, join_room=False)
     await manager.send(websocket, ConnectedMessage(channel=channel, user=user).model_dump())
+
     if channel == WsChannel.CANVAS:
         if canvas_service.started:
-            await manager.send(websocket, canvas_service.board_init_payload())
+            init_bytes = canvas_service.board_init_bytes()
+            manager.join_room(channel, websocket)
+            await manager.send_bytes(websocket, init_bytes)
         else:
+            manager.join_room(channel, websocket)
             await manager.send(
                 websocket,
                 _error(WsErrorCode.SERVICE_UNAVAILABLE, "Сервис холста временно недоступен"),
             )
+    else:
+        manager.join_room(channel, websocket)
     if channel in PRESENCE:
         await manager.broadcast(channel, UserJoinedMessage(user=user).model_dump(), exclude=websocket)
 

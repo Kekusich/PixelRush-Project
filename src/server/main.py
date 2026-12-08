@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import uvicorn
 from fastapi import FastAPI
@@ -15,6 +16,8 @@ from server.models import Base
 from server.settings import settings
 from server.services.canvas_service import canvas_service
 from server.wbsockets.router import router as ws_router
+
+ASSETS_DIR = Path(__file__).resolve().parents[1] / "client" / "assets"
 
 
 @asynccontextmanager
@@ -55,7 +58,7 @@ def health_check():
     return {"status": "healthy"}
 
 
-app.mount("/", flet_fastapi.app(flet_main))
+app.mount("/", flet_fastapi.app(flet_main, assets_dir=str(ASSETS_DIR)))
 
 
 if __name__ == "__main__":

@@ -10,21 +10,20 @@ from server.core.postgres import create_async_session
 from server.core.redis import get_redis_binary
 from server.repositories.canvas_repo import CanvasRepository
 from server.wbsockets.manager import manager
+from server.wbsockets.pixel_batcher import PixelBatcher
 from shared.board import (
     BOARD_CELLS,
     BOARD_HEIGHT,
     BOARD_WIDTH,
     DEFAULT_COLOR_INDEX,
-    PALETTE,
     PALETTE_INDEX,
     PLACE_COOLDOWN_SECONDS,
+    pack_board_init,
 )
-from shared.enums import WsChannel, WsErrorCode
+from shared.enums import WsErrorCode
 from shared.schemas import (
-    BoardInitMessage,
     CooldownMessage,
     ErrorMessage,
-    PixelPlacedMessage,
     WsUserInfo,
 )
 
@@ -52,10 +51,12 @@ async def _postgres_repo():
 class CanvasService:
     def __init__(self) -> None:
         self._board = bytearray(BOARD_CELLS)
+        self._cached_init_bytes: bytes | None = None
         self._stats: dict[int, int] = {}
         self._last_place: dict[int, float] = {}
         self._changed = False
         self._flush_task: asyncio.Task | None = None
+        self._batcher = PixelBatcher()
         self._started = False
         self._repo_provider = None
         self._redis = None
@@ -70,6 +71,7 @@ class CanvasService:
         self._repo_provider = repo_provider or _postgres_repo
         self._redis = redis_client or get_redis_binary()
         await self._load_board()
+        self._batcher.start()
         self._flush_task = asyncio.create_task(self._flush_loop())
         self._started = True
 
@@ -81,16 +83,13 @@ class CanvasService:
             self._flush_task.cancel()
             await asyncio.gather(self._flush_task, return_exceptions=True)
             self._flush_task = None
+        await self._batcher.stop()
         await self.flush_now()
 
-    def board_init_payload(self) -> dict:
-        return BoardInitMessage(
-            width=BOARD_WIDTH,
-            height=BOARD_HEIGHT,
-            palette=list(PALETTE),
-            cooldown_seconds=PLACE_COOLDOWN_SECONDS,
-            pixels=list(self._board),
-        ).model_dump()
+    def board_init_bytes(self) -> bytes:
+        if self._cached_init_bytes is None:
+            self._cached_init_bytes = pack_board_init(self._board)
+        return self._cached_init_bytes
 
     def cooldown_left(self, user_id: int) -> int:
         last = self._last_place.get(user_id)
@@ -115,16 +114,20 @@ class CanvasService:
         if left > 0:
             await manager.send(websocket, CooldownMessage(retry_after=left, x=x, y=y).model_dump())
             return
+
         self._last_place[user.user_id] = _monotonic()
         color_index = PALETTE_INDEX[color]
         self._board[y * BOARD_WIDTH + x] = color_index
+        self._cached_init_bytes = None
         self._changed = True
         self._stats[user.user_id] = self._stats.get(user.user_id, 0) + 1
+
         await self._write_cell_to_redis(y * BOARD_WIDTH + x, color_index)
-        await manager.broadcast(WsChannel.CANVAS, PixelPlacedMessage(x=x, y=y, color=color, user=user).model_dump())
+        await self._batcher.add(x=x, y=y, color_idx=color_index, user_id=user.user_id)
 
     async def _load_board(self) -> None:
         if await self._load_board_from_redis():
+            self._cached_init_bytes = None
             return
         async with self._repo_provider() as repo:
             snapshot = await repo.load_snapshot()
@@ -134,6 +137,7 @@ class CanvasService:
                 for x, y, color in await repo.load_legacy_pixels():
                     self._board[y * BOARD_WIDTH + x] = PALETTE_INDEX.get(color, DEFAULT_COLOR_INDEX)
                 self._changed = True
+        self._cached_init_bytes = None
         await self._sync_board_to_redis()
 
     async def _load_board_from_redis(self) -> bool:

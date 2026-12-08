@@ -8,12 +8,10 @@ from shared.schemas.auth import (
 from shared.schemas.base import BaseSchema
 from shared.schemas.user import UserResponse
 from shared.schemas.ws import (
-    BoardInitMessage,
     ClientMessage,
     ConnectedMessage,
     CooldownMessage,
     ErrorMessage,
-    PixelPlacedMessage,
     PingMessage,
     PlacePixelMessage,
     PongMessage,

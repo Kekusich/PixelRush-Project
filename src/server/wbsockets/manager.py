@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 import uuid
@@ -32,13 +33,22 @@ class ConnectionManager:
         self._connections: dict[WebSocket, Connection] = {}
         self._rooms: dict[str, set[WebSocket]] = defaultdict(set)
 
-    async def connect(self, channel: str, ws: WebSocket, user_id: int, nickname: str) -> None:
+    async def connect(
+        self, channel: str, ws: WebSocket, user_id: int, nickname: str, join_room: bool = True
+    ) -> None:
         await ws.accept()
         conn_id = uuid.uuid4().hex
-        self._connections[ws] = Connection(ws=ws, channel=channel, user_id=user_id, nickname=nickname, conn_id=conn_id)
-        self._rooms[channel].add(ws)
+        self._connections[ws] = Connection(
+            ws=ws, channel=channel, user_id=user_id, nickname=nickname, conn_id=conn_id
+        )
+        if join_room:
+            self._rooms[channel].add(ws)
         if user_id > 0:
             await self._register(user_id, conn_id, channel)
+
+    def join_room(self, channel: str, ws: WebSocket) -> None:
+        if ws in self._connections:
+            self._rooms[channel].add(ws)
 
     async def disconnect(self, ws: WebSocket) -> Connection | None:
         conn = self._connections.pop(ws, None)
@@ -57,15 +67,30 @@ class ConnectionManager:
         except Exception:
             return False
 
+    async def send_bytes(self, ws: WebSocket, data: bytes) -> bool:
+        try:
+            await ws.send_bytes(data)
+            return True
+        except Exception:
+            return False
+
     async def broadcast(self, channel: str, payload: dict, exclude: WebSocket | None = None) -> None:
-        dead: list[WebSocket] = []
-        for ws in list(self._rooms.get(channel, ())):
-            if ws is exclude:
-                continue
-            if not await self.send(ws, payload):
-                dead.append(ws)
-        for ws in dead:
-            await self.disconnect(ws)
+        targets = [ws for ws in self._rooms.get(channel, ()) if ws is not exclude]
+        if not targets:
+            return
+        results = await asyncio.gather(*(self.send(ws, payload) for ws in targets))
+        for ws, ok in zip(targets, results):
+            if not ok:
+                await self.disconnect(ws)
+
+    async def broadcast_bytes(self, channel: str, data: bytes, exclude: WebSocket | None = None) -> None:
+        targets = [ws for ws in self._rooms.get(channel, ()) if ws is not exclude]
+        if not targets:
+            return
+        results = await asyncio.gather(*(self.send_bytes(ws, data) for ws in targets))
+        for ws, ok in zip(targets, results):
+            if not ok:
+                await self.disconnect(ws)
 
     async def send_to_user(self, user_id: int, payload: dict) -> int:
         targets = [ws for ws, conn in self._connections.items() if conn.user_id == user_id]

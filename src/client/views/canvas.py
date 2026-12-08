@@ -22,7 +22,15 @@ from client.styles import (
     zoom_button,
 )
 from client.ws_client import CONNECTING, ONLINE, WsClient
-from shared.board import BOARD_HEIGHT, BOARD_WIDTH
+from shared.board import (
+    BOARD_HEIGHT,
+    BOARD_WIDTH,
+    OP_BOARD_INIT,
+    OP_PIXELS_BATCH,
+    PALETTE,
+    unpack_board_init,
+    unpack_pixels_batch,
+)
 
 CELL_MIN = 2.0
 CELL_MAX = 40.0
@@ -44,6 +52,9 @@ _IEND_CHUNK = b"\x00\x00\x00\x00IEND\xaeB`\x82"
 
 def _hex_rgba(color: str) -> bytes:
     return bytes.fromhex(color.lstrip("#")) + b"\xff"
+
+
+PALETTE_RGBA = [_hex_rgba(c) for c in PALETTE]
 
 
 def _encode_rows_png_base64(rows: list[bytes]) -> str:
@@ -141,8 +152,6 @@ def CanvasView():
     shared_ref = ft.use_ref(
         {
             "viewport": (float(page.width or 0.0), float(page.height or 0.0)),
-            "palette": [],
-            "palette_rgb": [],
             "rows": [],
             "latest_png": None,
             "cooldown_seconds": 5,
@@ -196,34 +205,52 @@ def CanvasView():
 
         shared["cooldown_task"] = asyncio.create_task(tick())
 
-    def handle_message(data: dict) -> None:
+    def handle_message(data: dict | bytes) -> None:
+        if isinstance(data, bytes):
+            if not data:
+                return
+            opcode = data[0]
+            if opcode == OP_BOARD_INIT:
+                _, _, cooldown_sec, pixels = unpack_board_init(data)
+                shared["cooldown_seconds"] = cooldown_sec
+                board_ref.current = pixels
+                shared["rows"] = [
+                    _build_row(board_ref.current, PALETTE_RGBA, y)
+                    for y in range(BOARD_HEIGHT)
+                ]
+                shared["dirty"] = True
+                if not shared["centered"]:
+                    if page.width and page.height:
+                        shared["viewport"] = (float(page.width), float(page.height))
+                    shared["centered"] = True
+                    center_board(shared["cell"])
+                set_ready(True)
+
+            elif opcode == OP_PIXELS_BATCH:
+                pixels_batch = unpack_pixels_batch(data)
+                my_id = (api.current_user or {}).get("id")
+                dirty_rows: set[int] = set()
+                placed_by_me = False
+
+                for x, y, color_idx, user_id in pixels_batch:
+                    if 0 <= x < BOARD_WIDTH and 0 <= y < BOARD_HEIGHT:
+                        board_ref.current[y * BOARD_WIDTH + x] = color_idx
+                        dirty_rows.add(y)
+                    if user_id == my_id:
+                        placed_by_me = True
+
+                if shared["rows"]:
+                    for y in dirty_rows:
+                        shared["rows"][y] = _build_row(board_ref.current, PALETTE_RGBA, y)
+                if dirty_rows:
+                    shared["dirty"] = True
+                if placed_by_me:
+                    start_cooldown(shared["cooldown_seconds"])
+            return
+
+        # Текстовые JSON-сообщения
         msg_type = data.get("type")
-        if msg_type == "board_init":
-            shared["palette"] = list(data["palette"])
-            shared["palette_rgb"] = [_hex_rgba(c) for c in shared["palette"]]
-            shared["cooldown_seconds"] = data["cooldown_seconds"]
-            board_ref.current = bytearray(data["pixels"])
-            shared["rows"] = [
-                _build_row(board_ref.current, shared["palette_rgb"], y)
-                for y in range(BOARD_HEIGHT)
-            ]
-            shared["dirty"] = True
-            if not shared["centered"]:
-                if page.width and page.height:
-                    shared["viewport"] = (float(page.width), float(page.height))
-                shared["centered"] = True
-                center_board(shared["cell"])
-            set_ready(True)
-        elif msg_type == "pixel_placed":
-            x, y, color = data["x"], data["y"], data["color"]
-            index = shared["palette"].index(color) if shared["palette"] else 0
-            board_ref.current[y * BOARD_WIDTH + x] = index
-            if shared["rows"] and shared["palette_rgb"]:
-                shared["rows"][y] = _build_row(board_ref.current, shared["palette_rgb"], y)
-            shared["dirty"] = True
-            if data.get("user", {}).get("user_id") == (api.current_user or {}).get("id"):
-                start_cooldown(shared["cooldown_seconds"])
-        elif msg_type == "cooldown":
+        if msg_type == "cooldown":
             start_cooldown(data["retry_after"])
             set_error(f"Слишком часто: подождите {data['retry_after']} с")
         elif msg_type == "error":
@@ -241,8 +268,6 @@ def CanvasView():
             await asyncio.sleep(PNG_INTERVAL_SECONDS)
 
     async def mount() -> None:
-        if not api.token:
-            return
         def on_resized(e: ft.PageResizeEvent) -> None:
             shared["viewport"] = (float(e.width), float(e.height))
             if not shared["user_moved"]:
@@ -331,7 +356,7 @@ def CanvasView():
                 "type": "place_pixel",
                 "x": pos[0],
                 "y": pos[1],
-                "color": shared["palette"][color_idx] if shared["palette"] else "#000000",
+                "color": PALETTE[color_idx],
             }
         )
 
@@ -352,7 +377,7 @@ def CanvasView():
 
     def swatch(index: int) -> ft.Container:
         return color_swatch(
-            color=shared["palette"][index] if shared["palette"] else "#ffffff",
+            color=PALETTE[index],
             selected=index == color_idx,
             on_click=lambda _: (set_color_idx(index), set_pipette(False)),
         )
@@ -452,7 +477,7 @@ def CanvasView():
         right=0,
     )
 
-    palette_len = len(shared["palette"]) or 16
+    palette_len = len(PALETTE)
     cols = 3
     rows_count = math.ceil(palette_len / cols)
     panel_width = cols * 38 + (cols - 1) * 6
@@ -550,28 +575,6 @@ def CanvasView():
     if loading_overlay is not None:
         stack_children.append(loading_overlay)
     stack_children += [header_overlay, tools_overlay, bottom_overlay]
-
-    if not api.token:
-        return ft.View(
-            route="/canvas",
-            padding=0,
-            bgcolor=ft.Colors.TRANSPARENT,
-            controls=[
-                ft.Container(
-                    content=ft.Column(
-                        [
-                            ft.Text("Нужен вход в аккаунт", size=22, weight=ft.FontWeight.BOLD, color=COLOR_DARK),
-                            nav_button("Войти", on_click=lambda _: page.navigate("/auth/login")),
-                        ],
-                        horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                        alignment=ft.MainAxisAlignment.CENTER,
-                        expand=True,
-                    ),
-                    gradient=PAGE_GRADIENT,
-                    expand=True,
-                )
-            ],
-        )
 
     return ft.View(
         route="/canvas",
