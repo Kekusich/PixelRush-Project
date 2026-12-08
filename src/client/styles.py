@@ -27,13 +27,8 @@ def setup_page_theme(page: ft.Page):
     page.theme_mode = ft.ThemeMode.LIGHT
     page.padding = 0
     page.bgcolor = ft.Colors.TRANSPARENT
-    page.fonts = {
-        "Montserrat": (
-            "https://github.com/google/fonts/raw/main/ofl/montserrat/Montserrat%5Bwght%5D.ttf"
-        ),
-    }
     page.theme = ft.Theme(
-        font_family="Montserrat",
+        font_family="Comic Sans MS",
         page_transitions=ft.PageTransitionsTheme(
             android=ft.PageTransitionTheme.NONE,
             ios=ft.PageTransitionTheme.NONE,
