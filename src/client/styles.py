@@ -45,7 +45,6 @@ def setup_page_theme(page: ft.Page):
     page.theme = theme
     page.dark_theme = theme
 
-
 def page_wrapper(content: ft.Control) -> ft.Container:
     return ft.Container(
         content=ft.Column(
@@ -56,10 +55,10 @@ def page_wrapper(content: ft.Control) -> ft.Container:
             scroll=ft.ScrollMode.AUTO,
         ),
         gradient=PAGE_GRADIENT,
+        alignment=ft.Alignment.CENTER,
         expand=True,
         padding=ft.Padding.all(20),
     )
-
 
 def primary_button(text: str, on_click, width: int = None, disabled: bool = False) -> ft.Container:
     return ft.Container(
@@ -73,7 +72,6 @@ def primary_button(text: str, on_click, width: int = None, disabled: bool = Fals
         alignment=ft.Alignment.CENTER,
         ink=True,
     )
-
 
 def text_button(text: str, on_click) -> ft.TextButton:
     return ft.TextButton(
@@ -105,7 +103,6 @@ def message_banner(text: str, color: str = COLOR_ERROR) -> ft.Container:
         padding=ft.Padding.symmetric(horizontal=12, vertical=8),
     )
 
-
 def base_card(content: ft.Control, width: int = 600) -> ft.Container:
     return ft.Container(
         content=content,
@@ -120,16 +117,21 @@ def base_card(content: ft.Control, width: int = 600) -> ft.Container:
         ),
     )
 
+def header(title: str, right_controls: list[ft.Control] | None = None, on_title_click=None) -> ft.Row:
+    title_control: ft.Control = ft.Text(title, size=28, weight=ft.FontWeight.BOLD, color=COLOR_DARK)
+    if on_title_click is not None:
+        title_control = ft.Container(content=title_control, on_click=on_title_click)
 
-def header(title: str = "PixelRush", right_controls: list[ft.Control] = None):
     return ft.Row(
         [
-            ft.Text(title, size=26, weight=ft.FontWeight.BOLD, color=COLOR_DARK),
-            ft.Row(right_controls or [], spacing=12),
+            title_control,
+            ft.Container(expand=True),
+            *(right_controls or []),
         ],
-        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+        spacing=12,
+        height=44,
+        vertical_alignment=ft.CrossAxisAlignment.CENTER,
     )
-
 
 def styled_input(
     label: str,
@@ -256,4 +258,55 @@ def color_swatch(
         on_click=on_click,
         ink=True,
         shadow=ft.BoxShadow(blur_radius=3, color=ft.Colors.with_opacity(0.12, ft.Colors.BLACK)),
+    )
+
+def surface_panel(
+    content: ft.Control,
+    padding: ft.Padding | int = 20,
+    radius: int = 16,
+) -> ft.Container:
+    return ft.Container(
+        content=content,
+        bgcolor=COLOR_SURFACE,
+        border_radius=radius,
+        padding=padding,
+        shadow=ft.BoxShadow(
+            blur_radius=18,
+            color=ft.Colors.with_opacity(0.09, ft.Colors.BLACK),
+            offset=ft.Offset(0, 8),
+        ),
+    )
+
+def compact_button(text: str, on_click, disabled: bool = False) -> ft.Container:
+    return ft.Container(
+        content=ft.Text(text, color=ft.Colors.WHITE, weight=ft.FontWeight.BOLD, size=13),
+        bgcolor=COLOR_LIGHT_DARK if disabled else COLOR_DARK,
+        padding=ft.Padding.symmetric(horizontal=18, vertical=8),
+        border_radius=8,
+        on_click=None if disabled else on_click,
+        disabled=disabled,
+        ink=not disabled,
+    )
+
+def styled_dropdown(
+    value: str,
+    options: list[ft.dropdown.Option],
+    on_select,
+    width: int = 175,
+) -> ft.Dropdown:
+    return ft.Dropdown(
+        value=value,
+        options=options,
+        on_select=on_select,
+        width=width,
+        text_size=13,
+        color=COLOR_DARK,
+        bgcolor=ft.Colors.WHITE,
+        border=ft.OutlineInputBorder(
+            side=ft.BorderSide(
+                width=1, color=ft.Colors.with_opacity(0.15, COLOR_DARK)
+            ),
+            border_radius=8,
+        ),
+        content_padding=ft.Padding.symmetric(horizontal=12, vertical=6),
     )
