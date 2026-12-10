@@ -26,15 +26,17 @@ class WsClient:
         self._sender_task: asyncio.Task | None = None
         self._channel = "canvas"
         self._token = ""
+        self._query_params: dict[str, str] = {}
         self._online = asyncio.Event()
         self._stop = asyncio.Event()
         self._outgoing: asyncio.Queue = asyncio.Queue(maxsize=queue_size)
 
-    async def connect(self, channel: str, token: str) -> None:
+    async def connect(self, channel: str, token: str, query_params: dict[str, str] | None = None) -> None:
         if self._task is not None and not self._task.done():
             await self.close()
         self._channel = channel
         self._token = token
+        self._query_params = query_params or {}
         self._clear_outgoing()
         self._stop.clear()
         self._task = asyncio.create_task(self._run())
@@ -60,7 +62,8 @@ class WsClient:
                 break
 
     async def _run(self) -> None:
-        url = f"{WS_BASE_URL}/ws/{self._channel}?{urlencode({'token': self._token})}"
+        params = {"token": self._token, **self._query_params}
+        url = f"{WS_BASE_URL}/ws/{self._channel}?{urlencode(params)}"
         backoff = 1
         while not self._stop.is_set():
             self._set_state(WsConnectionState.CONNECTING)
