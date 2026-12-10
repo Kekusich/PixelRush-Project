@@ -6,7 +6,7 @@ import zlib
 
 import flet as ft
 
-from client.api_client import get_api
+from client.context import get_api
 from client.styles import (
     COLOR_CANVAS_BG,
     COLOR_CANVAS_BORDER,
@@ -228,7 +228,8 @@ def CanvasView():
 
             elif opcode == OP_PIXELS_BATCH:
                 pixels_batch = unpack_pixels_batch(data)
-                my_id = (api.current_user or {}).get("id")
+                user = api.current_user or {}
+                my_id = user.get("user_id") or user.get("id")
                 dirty_rows: set[int] = set()
                 placed_by_me = False
 
@@ -351,14 +352,15 @@ def CanvasView():
         if pos is None:
             return
         set_error(None)
-        shared["ws"].send(
+        if shared["ws"].send(
             {
                 "type": "place_pixel",
                 "x": pos[0],
                 "y": pos[1],
                 "color": PALETTE[color_idx],
             }
-        )
+        ):
+            start_cooldown(shared["cooldown_seconds"])
 
     def pick_color(e: ft.TapEvent) -> None:
         pos = board_cell(e.local_position.x, e.local_position.y)
