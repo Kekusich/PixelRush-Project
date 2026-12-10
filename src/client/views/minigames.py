@@ -1,3 +1,5 @@
+import asyncio
+
 import flet as ft
 
 from client.api_client import humanize_error
@@ -6,8 +8,8 @@ from client.styles import (
     COLOR_DARK,
     COLOR_LIGHT_DARK,
     PAGE_GRADIENT,
-    header,
     compact_button,
+    header,
     message_banner,
     primary_button,
     styled_dropdown,
@@ -43,31 +45,52 @@ def MinigamesView():
     async def load_lobbies(
         mode: LobbyMode | None = selected_mode,
         fmt: LobbyFormat | None = selected_format,
+        silent: bool = False,
     ):
-        set_loading(True)
+        if not silent:
+            set_loading(True)
         set_error_text(None)
         try:
             items = await api.list_lobbies(mode=mode, fmt=fmt)
             set_lobbies(items)
         except Exception as exc:
-            set_error_text(humanize_error(exc))
+            if not silent:
+                set_error_text(humanize_error(exc))
         finally:
-            set_loading(False)
+            if not silent:
+                set_loading(False)
 
-    ft.use_effect(lambda: load_lobbies(), [])
+    def sync_effect():
+        cancelled = False
+
+        async def poll_loop():
+            await load_lobbies(selected_mode, selected_format, silent=False)
+            while not cancelled:
+                await asyncio.sleep(3)
+                if cancelled:
+                    break
+                await load_lobbies(selected_mode, selected_format, silent=True)
+
+        page.run_task(poll_loop)
+
+        def cleanup():
+            nonlocal cancelled
+            cancelled = True
+
+        return cleanup
+
+    ft.use_effect(sync_effect, [selected_mode, selected_format])
 
     def on_mode_change(e: ft.ControlEvent):
         val = e.control.value
         new_mode = LobbyMode(val) if val else None
         set_selected_mode(new_mode)
         set_selected_format(None)
-        page.run_task(load_lobbies, new_mode, None)
 
     def on_format_change(e: ft.ControlEvent):
         val = e.control.value
         new_fmt = LobbyFormat(val) if val else None
         set_selected_format(new_fmt)
-        page.run_task(load_lobbies, selected_mode, new_fmt)
 
     async def handle_join(lobby_id: str):
         set_error_text(None)

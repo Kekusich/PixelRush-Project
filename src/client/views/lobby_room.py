@@ -43,6 +43,7 @@ def LobbyRoomView():
     lobby, set_lobby = ft.use_state(None)
     error_text, set_error_text = ft.use_state(None)
     ws_ref = ft.use_ref(None)
+    lobby_ref = ft.use_ref(None)
 
     user_dict = api.current_user or {}
     current_user_id = user_dict.get("user_id") or user_dict.get("id")
@@ -63,8 +64,21 @@ def LobbyRoomView():
             return
         msg_type = data.get("type")
         if msg_type == "lobby_state":
-            set_lobby(LobbyStateResponse.model_validate(data["lobby"]))
+            new_lobby = LobbyStateResponse.model_validate(data["lobby"])
+            prev_lobby = lobby_ref.current
+            if (
+                prev_lobby is not None
+                and prev_lobby.creator_id != current_user_id
+                and new_lobby.creator_id == current_user_id
+            ):
+                show_snack("Вы были автоматически назначены создателем лобби (прошлый владелец вышел)")
+            lobby_ref.current = new_lobby
+            set_lobby(new_lobby)
         elif msg_type == "kicked_from_lobby":
+            client = ws_ref.current
+            ws_ref.current = None
+            if client is not None:
+                await client.close()
             show_snack(data.get("reason", "Создатель исключил вас из лобби"))
             page.navigate("/minigames")
         elif msg_type == "error":
@@ -76,6 +90,7 @@ def LobbyRoomView():
             return
         try:
             initial = await api.join_lobby(lobby_id)
+            lobby_ref.current = initial
             set_lobby(initial)
         except Exception as exc:
             set_error_text(humanize_error(exc))
@@ -462,7 +477,7 @@ def LobbyRoomView():
         )
     footer_controls.append(
         text_button(
-            "Вернуться к списку лобби",
+            "Выйти из лобби",
             on_click=lambda e: page.run_task(leave_and_exit, e),
         )
     )
