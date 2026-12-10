@@ -4,18 +4,18 @@ from pydantic import ValidationError
 from server.core import sessions
 from server.services.canvas_service import canvas_service
 from server.wbsockets.manager import manager
-from shared.enums import WsChannel, WsCloseCode, WsErrorCode
+from shared.enums.ws import WsChannel, WsCloseCode, WsErrorCode
 from shared.schemas.ws import (
     ConnectedMessage,
     ErrorMessage,
     PingMessage,
-    PlacePixelMessage,
     PongMessage,
     UserJoinedMessage,
     UserLeftMessage,
     WsUserInfo,
     client_message_adapter,
 )
+from shared.schemas.canvas import PlacePixelMessage
 
 
 router = APIRouter()

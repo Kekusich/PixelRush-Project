@@ -11,8 +11,8 @@ from client.main import main as flet_main
 from server.api.router import router
 from server.core.postgres import async_engine
 from server.core.redis import get_redis, pool, pool_binary
-from server.exceptions import AppException
-from server.models import Base
+from server.exceptions.base import AppException
+from server.models.base import Base
 from server.settings import settings
 from server.services.canvas_service import canvas_service
 from server.wbsockets.router import router as ws_router

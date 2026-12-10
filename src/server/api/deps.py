@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from server.core import sessions
 from server.core.postgres import get_session
-from server.exceptions import UnauthorizedError
+from server.exceptions.auth import UnauthorizedError
 from server.models.user import User
 from server.repositories.user_repo import UserRepository
 

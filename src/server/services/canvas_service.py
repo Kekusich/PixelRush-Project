@@ -20,12 +20,12 @@ from shared.board import (
     PLACE_COOLDOWN_SECONDS,
     pack_board_init,
 )
-from shared.enums import WsErrorCode
-from shared.schemas import (
-    CooldownMessage,
+from shared.enums.ws import WsErrorCode
+from shared.schemas.ws import (
     ErrorMessage,
     WsUserInfo,
 )
+from shared.schemas.canvas import CooldownMessage
 
 logger = logging.getLogger(__name__)
 

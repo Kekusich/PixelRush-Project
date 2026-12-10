@@ -2,8 +2,13 @@ from typing import Annotated, Literal
 
 from pydantic import Field, TypeAdapter
 
-from shared.board import BOARD_HEIGHT, BOARD_WIDTH
 from shared.schemas.base import BaseSchema
+from shared.schemas.canvas import PlacePixelMessage
+from shared.schemas.lobby import (
+    KickPlayerMessage,
+    SelectTeamMessage,
+    StartMatchMessage,
+)
 
 
 # --- Сервер -> клиент ---
@@ -38,27 +43,13 @@ class UserLeftMessage(BaseSchema):
     user: WsUserInfo
 
 
-class CooldownMessage(BaseSchema):
-    type: Literal["cooldown"] = "cooldown"
-    retry_after: int
-    x: int
-    y: int
-
-
 # --- Клиент -> сервер ---
 class PingMessage(BaseSchema):
     type: Literal["ping"] = "ping"
 
 
-class PlacePixelMessage(BaseSchema):
-    type: Literal["place_pixel"] = "place_pixel"
-    x: int = Field(ge=0, le=BOARD_WIDTH - 1)
-    y: int = Field(ge=0, le=BOARD_HEIGHT - 1)
-    color: str = Field(pattern=r"^#[0-9a-fA-F]{6}$")
-
-
 ClientMessage = Annotated[
-    PingMessage | PlacePixelMessage,
+    PingMessage | PlacePixelMessage | KickPlayerMessage | SelectTeamMessage | StartMatchMessage,
     Field(discriminator="type"),
 ]
 

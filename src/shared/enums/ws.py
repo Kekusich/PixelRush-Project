@@ -19,7 +19,11 @@ class WsErrorCode(StrEnum):
     INVALID_COLOR = "invalid_color"
     INVALID_POSITION = "invalid_position"
     SERVICE_UNAVAILABLE = "service_unavailable"
-
+    LOBBY_NOT_FOUND = "lobby_not_found"
+    LOBBY_FULL = "lobby_full"
+    TEAM_FULL = "team_full"
+    FORBIDDEN = "forbidden"
+    INVALID_ACTION = "invalid_action"
 
 class WsConnectionState(StrEnum):
     CONNECTING = "connecting"

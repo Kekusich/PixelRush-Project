@@ -5,7 +5,7 @@ from urllib.parse import urlencode
 import websockets
 
 from client.config import WS_BASE_URL
-from shared.enums import WsCloseCode, WsConnectionState
+from shared.enums.ws import WsCloseCode, WsConnectionState
 
 
 _QUEUE_SIZE = 128
