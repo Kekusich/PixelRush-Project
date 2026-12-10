@@ -13,7 +13,7 @@ class LobbyFormat(StrEnum):
     FFA = "4p"             # Коридор каждый сам за себя (4 игрока)
 
 
-class TeamColor(StrEnum):
+class Team(StrEnum):
     AZURE = "azure"
     RUBY = "ruby" 
 
@@ -21,4 +21,3 @@ class TeamColor(StrEnum):
 class LobbyStatus(StrEnum):
     WAITING = "waiting"
     COUNTDOWN = "countdown"
-    STARTED = "started"
