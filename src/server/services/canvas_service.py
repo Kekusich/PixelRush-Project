@@ -36,7 +36,6 @@ CANVAS_KEY = "canvas"
 def _error_payload(code: WsErrorCode, message: str) -> dict:
     return ErrorMessage(code=code, message=message).model_dump()
 
-
 def _monotonic() -> float:
     return time.monotonic()
 
