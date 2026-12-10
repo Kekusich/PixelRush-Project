@@ -7,7 +7,6 @@ from shared.schemas.canvas import PlacePixelMessage
 from shared.schemas.lobby import (
     KickPlayerMessage,
     SelectTeamMessage,
-    StartMatchMessage,
 )
 
 
@@ -49,7 +48,7 @@ class PingMessage(BaseSchema):
 
 
 ClientMessage = Annotated[
-    PingMessage | PlacePixelMessage | KickPlayerMessage | SelectTeamMessage | StartMatchMessage,
+    PingMessage | PlacePixelMessage | KickPlayerMessage | SelectTeamMessage,
     Field(discriminator="type"),
 ]
 

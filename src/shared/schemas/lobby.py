@@ -2,7 +2,7 @@ from typing import Literal
 
 from pydantic import Field, model_validator
 
-from shared.enums.lobby import LobbyFormat, LobbyMode, LobbyStatus, TeamColor
+from shared.enums.lobby import LobbyFormat, LobbyMode, LobbyStatus, Team
 from shared.schemas.base import BaseSchema
 
 
@@ -35,7 +35,7 @@ class LobbyStateResponse(BaseSchema):
     status: LobbyStatus = LobbyStatus.WAITING
     max_players: int
     current_players: int
-    teams: dict[TeamColor, list[LobbyPlayer]] | None = None
+    teams: dict[Team, list[LobbyPlayer]] | None = None
     unassigned: list[LobbyPlayer] = Field(default_factory=list)
     players: list[LobbyPlayer] | None = None
     countdown_ends_at: float | None = None
@@ -66,13 +66,9 @@ class KickedFromLobbyMessage(BaseSchema):
 # --- WebSocket-сообщения (Клиент -> Сервер) ---
 class SelectTeamMessage(BaseSchema):
     type: Literal["select_team"] = "select_team"
-    team: TeamColor
+    team: Team
 
 
 class KickPlayerMessage(BaseSchema):
     type: Literal["kick_player"] = "kick_player"
     target_user_id: int
-
-
-class StartMatchMessage(BaseSchema):
-    type: Literal["start_match"] = "start_match"
