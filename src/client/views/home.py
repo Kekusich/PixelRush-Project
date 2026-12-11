@@ -17,7 +17,7 @@ CARD_H = 260
 
 @ft.component
 def ModeCard(title: str, subtitle: str, icon_src: str, on_click):
-    tilt, set_tilt = ft.use_state((0.0, 0.0, False))  # (nx, ny, hovered)
+    tilt, set_tilt = ft.use_state((0.0, 0.0, False))
     nx, ny, hovered = tilt
 
     def handle_hover(e: ft.HoverEvent):
@@ -32,9 +32,9 @@ def ModeCard(title: str, subtitle: str, icon_src: str, on_click):
 
     matrix = ft.Matrix4.identity()
     if hovered:
-        matrix.set_entry(3, 2, 0.0018)  # 3D-перспектива
-        matrix.rotate_x(-ny * 0.22)     # наклон вверх/вниз по оси X
-        matrix.rotate_y(nx * 0.22)      # наклон влево/вправо по оси Y
+        matrix.set_entry(3, 2, 0.0018)
+        matrix.rotate_x(-ny * 0.22)
+        matrix.rotate_y(nx * 0.22)
 
     card = ft.Container(
         content=ft.Column(
