@@ -4,6 +4,7 @@ from pathlib import Path
 import uvicorn
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 import flet.fastapi as flet_fastapi
 
 from client.main import main as flet_main
@@ -58,6 +59,8 @@ def health_check():
     return {"status": "healthy"}
 
 
+settings.uploads_path.mkdir(parents=True, exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=str(settings.uploads_path)), name="uploads")
 app.mount("/", flet_fastapi.app(flet_main, assets_dir=str(ASSETS_DIR)))
 
 

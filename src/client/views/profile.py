@@ -48,14 +48,13 @@ def _format_pixels(count: int) -> str:
 
 def avatar_circle(avatar_url: str | None, size: int = 84) -> ft.Container:
     if avatar_url:
-        full_url = avatar_url if avatar_url.startswith("http") else f"{API_BASE_URL}{avatar_url}"
         return ft.Container(
             width=size,
             height=size,
             border_radius=size // 2,
             clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
             bgcolor=ft.Colors.WHITE,
-            content=ft.Image(src=full_url, width=size, height=size, fit=ft.BoxFit.COVER),
+            content=ft.Image(src=avatar_url, width=size, height=size, fit=ft.BoxFit.COVER),
         )
     return ft.Container(
         width=size,
