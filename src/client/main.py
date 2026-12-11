@@ -9,6 +9,8 @@ from client.views.profile import ProfileView
 from client.views.create_lobby import CreateLobbyView
 from client.views.lobby_room import LobbyRoomView
 from client.views.minigames import MinigamesView
+from client.views.match_corridor import MatchCorridorView
+from client.views.match_result import MatchResultView
 import flet as ft
 
 
@@ -79,6 +81,8 @@ ProtectedEditProfileView = protected(EditProfileView)
 ProtectedMinigamesView = protected(MinigamesView)
 ProtectedCreateLobbyView = protected(CreateLobbyView)
 ProtectedLobbyRoomView = protected(LobbyRoomView)
+ProtectedMatchCorridorView = protected(MatchCorridorView)
+ProtectedMatchResultView = protected(MatchResultView)
 
 GuestLoginView = guest_only(LoginView)
 GuestRegisterView = guest_only(RegisterView)
@@ -95,6 +99,8 @@ ROUTES = [
     ft.Route(path="/minigames", component=ProtectedMinigamesView),
     ft.Route(path="/minigames/create", component=ProtectedCreateLobbyView),
     ft.Route(path="/minigames/lobby/:lobby_id", component=ProtectedLobbyRoomView),
+    ft.Route(path="/minigames/match/corridor/:match_id", component=ProtectedMatchCorridorView),
+    ft.Route(path="/minigames/match/result", component=ProtectedMatchResultView),
 ]
 
 
@@ -125,6 +131,7 @@ def main(page: ft.Page):
     setup_page_theme(page)
 
     prefs = ft.SharedPreferences()
+    page.services.append(prefs)
     api = ApiClient(prefs)
 
     async def handle_disconnect(e):

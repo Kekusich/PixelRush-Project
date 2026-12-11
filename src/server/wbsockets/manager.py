@@ -72,7 +72,7 @@ class ConnectionManager:
     async def disconnect(self, ws: WebSocket) -> Connection | None:
         conn = self._connections.pop(ws, None)
         if conn is not None:
-            self._rooms[conn.channel].discard(ws)
+            self._rooms[conn.room].discard(ws)
             if not self._rooms[conn.channel]:
                 del self._rooms[conn.channel]
             if conn.user_id > 0:

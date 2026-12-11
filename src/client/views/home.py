@@ -130,13 +130,13 @@ def HomeView():
     center_content = ft.Column(
         [
             ft.Text(
-                "Чем займёмся?",
+                "Чем займемся?",
                 size=32,
                 weight=ft.FontWeight.BOLD,
                 color=COLOR_DARK,
             ),
             ft.Text(
-                "Выбери, куда хочешь отправиться.",
+                "Выбери, куда хочешь отправиться",
                 size=14,
                 color=COLOR_LIGHT_DARK,
             ),

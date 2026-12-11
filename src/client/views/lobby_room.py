@@ -1,4 +1,6 @@
 import flet as ft
+import asyncio
+import time
 
 from client.api_client import humanize_error
 from client.context import get_api
@@ -16,7 +18,7 @@ from client.styles import (
 from client.ws_client import WsClient
 from shared.enums.lobby import LobbyFormat, LobbyMode, Team
 from shared.enums.ws import WsChannel
-from shared.schemas.lobby import LobbyPlayer, LobbyStateResponse
+from shared.schemas.lobby import LobbyPlayer, LobbyStateResponse, LobbyStatus
 
 MODE_LABELS: dict[LobbyMode, str] = {
     LobbyMode.CLASH: "Столкновение",
@@ -41,6 +43,7 @@ def LobbyRoomView():
     lobby_id = page.route.removeprefix("/minigames/lobby/").strip("/")
 
     lobby, set_lobby = ft.use_state(None)
+    countdown_sec, set_countdown_sec = ft.use_state(5)
     error_text, set_error_text = ft.use_state(None)
     ws_ref = ft.use_ref(None)
     lobby_ref = ft.use_ref(None)
@@ -78,9 +81,15 @@ def LobbyRoomView():
             client = ws_ref.current
             ws_ref.current = None
             if client is not None:
-                await client.close()
+                page.run_task(client.close)
             show_snack(data.get("reason", "Создатель исключил вас из лобби"))
             page.navigate("/minigames")
+        elif msg_type == "match_started":
+            client = ws_ref.current
+            ws_ref.current = None
+            if client is not None:
+                page.run_task(client.close)
+            page.navigate(f"/minigames/match/corridor/{data['match_id']}")
         elif msg_type == "error":
             set_error_text(data.get("message", "Ошибка лобби"))
 
@@ -117,11 +126,28 @@ def LobbyRoomView():
 
     ft.use_effect(mount_effect, [])
 
+    def countdown_effect():
+        flag = {"cancelled": False}
+
+        async def tick():
+            while not flag["cancelled"]:
+                if lobby is not None and lobby.status == LobbyStatus.COUNTDOWN and lobby.countdown_ends_at:
+                    rem = max(1, int(round(lobby.countdown_ends_at - time.time())))
+                    set_countdown_sec(rem)
+                await asyncio.sleep(0.25)
+
+        if lobby is not None and lobby.status == LobbyStatus.COUNTDOWN:
+            page.run_task(tick)
+
+        return lambda: flag.__setitem__("cancelled", True)
+
+    ft.use_effect(countdown_effect, [lobby.status if lobby else None, lobby.countdown_ends_at if lobby else None])
+
     def send_ws(payload: dict):
         set_error_text(None)
         client = ws_ref.current
         if client is None or not client.send(payload):
-            set_error_text("Нет соединения с сервером лобби")
+            set_error_text("Нет соединения с сервером")
 
     async def leave_and_exit(_=None):
         client = ws_ref.current
@@ -193,6 +219,7 @@ def LobbyRoomView():
         )
 
     is_creator = lobby.creator_id == current_user_id
+    is_countdown = lobby.status == LobbyStatus.COUNTDOWN
 
     if lobby.mode == LobbyMode.CLASH and any(p.user_id == current_user_id for p in lobby.unassigned):
         team_cap = lobby.max_players // 2
@@ -337,9 +364,9 @@ def LobbyRoomView():
         )
 
     def build_roster_card(
-        header_title: str,
         members: list[LobbyPlayer],
         capacity: int,
+        header_title: str | None = None,
         switch_team: Team | None = None,
     ) -> ft.Control:
         slots: list[LobbyPlayer | None] = [*members] + [None] * (capacity - len(members))
@@ -351,16 +378,18 @@ def LobbyRoomView():
                 )
             slot_rows.append(render_slot(slot_player))
 
-        card_items: list[ft.Control] = [
-            ft.Text(
-                header_title.upper(),
-                size=11,
-                weight=ft.FontWeight.BOLD,
-                color=COLOR_LIGHT_DARK,
-            ),
-            ft.Divider(height=1, thickness=1, color=ft.Colors.with_opacity(0.12, COLOR_DARK)),
-            ft.Column(spacing=4, controls=slot_rows),
-        ]
+        card_items: list[ft.Control] = []
+        if header_title is not None:
+            card_items.extend([
+                ft.Text(
+                    header_title.upper(),
+                    size=11,
+                    weight=ft.FontWeight.BOLD,
+                    color=COLOR_LIGHT_DARK,
+                ),
+                ft.Divider(height=1, thickness=1, color=ft.Colors.with_opacity(0.12, COLOR_DARK)),
+            ])
+        card_items.append(ft.Column(spacing=4, controls=slot_rows))
 
         if switch_team is not None:
             card_items.append(
@@ -465,28 +494,42 @@ def LobbyRoomView():
         )
     else:
         roster_section = build_roster_card(
-            header_title="Участники",
             members=lobby.players or [],
             capacity=lobby.max_players,
         )
 
     footer_controls: list[ft.Control] = []
-    if is_creator:
+    if is_countdown:
         footer_controls.append(
-            primary_button("Запустить матч", on_click=lambda _: None)
+            ft.Container(
+                bgcolor=COLOR_DARK,
+                border_radius=12,
+                padding=ft.Padding.symmetric(horizontal=18, vertical=12),
+                content=ft.Text(
+                    f"Старт матча через {countdown_sec} с...",
+                    size=14,
+                    weight=ft.FontWeight.BOLD,
+                    color=COLOR_DARK if False else ft.Colors.WHITE,
+                ),
+            )
         )
-    footer_controls.append(
-        text_button(
-            "Выйти из лобби",
-            on_click=lambda e: page.run_task(leave_and_exit, e),
+        if is_creator:
+            footer_controls.append(
+                text_button("Отменить запуск", on_click=lambda _: send_ws({"type": "cancel_start"}))
+            )
+    else:
+        if is_creator:
+            footer_controls.append(
+                primary_button("Запустить матч", on_click=lambda _: send_ws({"type": "start_match"}))
+            )
+        footer_controls.append(
+            text_button("Выйти из лобби", on_click=lambda e: page.run_task(leave_and_exit, e))
         )
-    )
 
     return wrap_screen(
         width=760,
         body_controls=[
             info_header_card,
-            *([message_banner(error_text)] if error_text else []),
             ft.Text("Участники", size=18, weight=ft.FontWeight.BOLD, color=COLOR_DARK),
             roster_section,
             ft.Container(
@@ -497,5 +540,6 @@ def LobbyRoomView():
                     controls=footer_controls,
                 ),
             ),
+            *([message_banner(error_text)] if error_text else []),
         ],
     )

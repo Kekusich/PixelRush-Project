@@ -1,9 +1,14 @@
+import asyncio
+
 from fastapi import WebSocket
 
 from server.exceptions.lobby import LobbyForbiddenError, LobbyNotFoundError, TeamFullError
-from server.services.lobby_service import lobby_service
+from server.exceptions.match import LobbyNotReadyError
+from server.services.lobby_service import COUNTDOWN_SECONDS, lobby_service
+from server.services.match_service import match_service
 from server.wbsockets.handlers.base import BaseWsHandler
 from server.wbsockets.manager import manager
+from shared.enums.lobby import LobbyStatus
 from shared.enums.ws import WsErrorCode
 from shared.schemas.lobby import (
     KickedFromLobbyMessage,
@@ -11,12 +16,43 @@ from shared.schemas.lobby import (
     LobbyStateMessage,
     SelectTeamMessage,
 )
+from shared.schemas.match import (
+    CancelStartMessage,
+    MatchStartedMessage,
+    StartMatchMessage,
+)
 from shared.schemas.ws import ErrorMessage, WsUserInfo
+
 
 def _error(code: WsErrorCode, message: str) -> dict:
     return ErrorMessage(code=code, message=message).model_dump()
 
+
 class LobbyWsHandler(BaseWsHandler):
+    def __init__(self) -> None:
+        self._countdown_tasks: dict[str, asyncio.Task] = {}
+
+    def _cancel_countdown_task(self, lobby_id: str) -> None:
+        task = self._countdown_tasks.pop(lobby_id, None)
+        if task is not None and not task.done():
+            task.cancel()
+
+    async def _countdown_worker(self, room: str, lobby_id: str, creator_id: int) -> None:
+        try:
+            await asyncio.sleep(COUNTDOWN_SECONDS)
+            state = await lobby_service.get_lobby(lobby_id)
+            if state.status != LobbyStatus.COUNTDOWN:
+                return
+            match_state = await match_service.start_from_lobby(lobby_id, creator_id)
+            await manager.broadcast(
+                room,
+                MatchStartedMessage(match_id=match_state.id, mode=state.mode).model_dump(),
+            )
+        except (asyncio.CancelledError, LobbyNotFoundError, LobbyNotReadyError):
+            pass
+        finally:
+            self._countdown_tasks.pop(lobby_id, None)
+
     async def validate_connect(self, room_id: str | None) -> bool:
         if not room_id:
             return False
@@ -33,7 +69,9 @@ class LobbyWsHandler(BaseWsHandler):
         state = await lobby_service.get_lobby(room_id)
         await manager.broadcast(room, LobbyStateMessage(lobby=state).model_dump())
 
-    async def on_message(self, websocket: WebSocket, user: WsUserInfo, message: object, room: str, room_id: str | None) -> None:
+    async def on_message(
+        self, websocket: WebSocket, user: WsUserInfo, message: object, room: str, room_id: str | None
+    ) -> None:
         if not room_id:
             return
 
@@ -48,6 +86,7 @@ class LobbyWsHandler(BaseWsHandler):
                 await manager.broadcast(room, LobbyStateMessage(lobby=state).model_dump())
 
             elif isinstance(message, KickPlayerMessage):
+                self._cancel_countdown_task(room_id)
                 state = await lobby_service.kick_player(
                     lobby_id=room_id,
                     requester_id=user.user_id,
@@ -61,6 +100,25 @@ class LobbyWsHandler(BaseWsHandler):
                 if state is not None:
                     await manager.broadcast(room, LobbyStateMessage(lobby=state).model_dump())
 
+            elif isinstance(message, StartMatchMessage):
+                state = await lobby_service.start_countdown(
+                    lobby_id=room_id,
+                    requester_id=user.user_id,
+                )
+                self._cancel_countdown_task(room_id)
+                self._countdown_tasks[room_id] = asyncio.create_task(
+                    self._countdown_worker(room, room_id, user.user_id)
+                )
+                await manager.broadcast(room, LobbyStateMessage(lobby=state).model_dump())
+
+            elif isinstance(message, CancelStartMessage):
+                self._cancel_countdown_task(room_id)
+                state = await lobby_service.cancel_countdown(
+                    lobby_id=room_id,
+                    requester_id=user.user_id,
+                )
+                await manager.broadcast(room, LobbyStateMessage(lobby=state).model_dump())
+
             else:
                 await manager.send(
                     websocket,
@@ -73,10 +131,13 @@ class LobbyWsHandler(BaseWsHandler):
             await manager.send(websocket, _error(WsErrorCode.TEAM_FULL, exc.message))
         except LobbyForbiddenError as exc:
             await manager.send(websocket, _error(WsErrorCode.FORBIDDEN, exc.message))
+        except LobbyNotReadyError as exc:
+            await manager.send(websocket, _error(WsErrorCode.LOBBY_NOT_READY, exc.message))
 
     async def on_disconnect(self, user: WsUserInfo, room: str, room_id: str | None) -> None:
         if not room_id:
             return
+        self._cancel_countdown_task(room_id)
         updated_lobby = await lobby_service.remove_player(room_id, user.user_id)
         if updated_lobby is not None:
             await manager.broadcast(room, LobbyStateMessage(lobby=updated_lobby).model_dump())

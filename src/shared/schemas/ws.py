@@ -8,6 +8,13 @@ from shared.schemas.lobby import (
     KickPlayerMessage,
     SelectTeamMessage,
 )
+from shared.schemas.match import (
+    MovePawnMessage,
+    PlaceWallMessage,
+    StartMatchMessage,
+    SurrenderMatchMessage,
+    CancelStartMessage
+)
 
 
 # --- Сервер -> клиент ---
@@ -48,7 +55,15 @@ class PingMessage(BaseSchema):
 
 
 ClientMessage = Annotated[
-    PingMessage | PlacePixelMessage | KickPlayerMessage | SelectTeamMessage,
+    PingMessage
+    | PlacePixelMessage
+    | KickPlayerMessage
+    | SelectTeamMessage
+    | StartMatchMessage
+    | MovePawnMessage
+    | PlaceWallMessage
+    | SurrenderMatchMessage
+    | CancelStartMessage,
     Field(discriminator="type"),
 ]
 
