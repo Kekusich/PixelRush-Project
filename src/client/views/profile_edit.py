@@ -1,4 +1,3 @@
-import base64
 from pathlib import Path
 
 import flet as ft
@@ -68,8 +67,7 @@ def EditProfileView():
                 set_error_text("Размер файла не должен превышать 2 МБ")
                 return
 
-            b64 = base64.b64encode(raw_bytes).decode("ascii")
-            set_pending_file((picked.name, raw_bytes, ALLOWED_EXTS[ext], b64))
+            set_pending_file((picked.name, raw_bytes, ALLOWED_EXTS[ext]))
         except Exception as exc:
             set_error_text(humanize_error(exc))
         finally:
@@ -88,7 +86,7 @@ def EditProfileView():
         set_error_text(None)
         try:
             if pending_file is not None:
-                filename, raw_bytes, content_type, _ = pending_file
+                filename, raw_bytes, content_type = pending_file
                 await api.upload_avatar(filename, raw_bytes, content_type)
             if clean_nick != user.get("nickname"):
                 await api.update_nickname(clean_nick)
@@ -105,7 +103,7 @@ def EditProfileView():
             clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
             bgcolor=ft.Colors.WHITE,
             content=ft.Image(
-                src_base64=pending_file[3],
+                src=pending_file[1],
                 width=96,
                 height=96,
                 fit=ft.BoxFit.COVER,
