@@ -12,10 +12,16 @@ from client.styles import (
 )
 
 
-def mode_card(title: str, subtitle: str, on_click) -> ft.Container:
+def mode_card(title: str, subtitle: str, icon_src: str, on_click) -> ft.Container:
     return ft.Container(
         content=ft.Column(
             [
+                ft.Image(
+                    src=icon_src,
+                    width=56,
+                    height=56,
+                    fit=ft.BoxFit.CONTAIN,
+                ),
                 ft.Container(expand=True),
                 ft.Text(
                     title,
@@ -98,11 +104,13 @@ def HomeView():
                     mode_card(
                         title="Холст",
                         subtitle="Совместное\nрисование на холсте",
+                        icon_src="icons/canvas_icon.png",
                         on_click=lambda _: page.navigate("/canvas"),
                     ),
                     mode_card(
                         title="Мини-игры",
                         subtitle="Быстрые командные\nигры",
+                        icon_src="icons/minigames_icon.png",
                         on_click=lambda _: page.navigate("/minigames"),
                     ),
                 ],
