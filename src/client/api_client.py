@@ -1,8 +1,8 @@
 import httpx
-import flet as ft
-
 
 from client.config import API_BASE_URL
+from shared.enums.lobby import LobbyFormat, LobbyMode
+from shared.schemas.lobby import CreateLobbyRequest, LobbyListItem, LobbyStateResponse
 
 API_PREFIX = "/api"
 SESSION_STORAGE_KEY = "session_token"
@@ -88,7 +88,6 @@ class ApiClient:
             return {}
         return response.json()
 
-
     async def save_session(self, response: dict) -> dict:
         self.set_token(response["session_token"])
         self.current_user = response["user"]
@@ -127,11 +126,30 @@ class ApiClient:
     async def close(self) -> None:
         await self._http.aclose()
 
+    # --- Lobbies ---
+    async def list_lobbies(
+        self, mode: LobbyMode | None = None, fmt: LobbyFormat | None = None
+    ) -> list[LobbyListItem]:
+        params: dict[str, str] = {}
+        if mode is not None:
+            params["mode"] = mode.value
+        if fmt is not None:
+            params["format"] = fmt.value
+        raw = await self.get("/lobby", params=params)
+        return [LobbyListItem.model_validate(item) for item in raw]
 
-ApiContext = ft.create_context(None)
+    async def create_lobby(self, mode: LobbyMode, fmt: LobbyFormat) -> LobbyStateResponse:
+        payload = CreateLobbyRequest(mode=mode, format=fmt).model_dump(mode="json")
+        raw = await self.post("/lobby", json=payload)
+        return LobbyStateResponse.model_validate(raw)
 
-def get_api() -> ApiClient:
-    api = ft.use_context(ApiContext)
-    if api is None:
-        raise RuntimeError("ApiContext is not initialized!")
-    return api
+    async def get_lobby(self, lobby_id: str) -> LobbyStateResponse:
+        raw = await self.get(f"/lobby/{lobby_id}")
+        return LobbyStateResponse.model_validate(raw)
+
+    async def join_lobby(self, lobby_id: str) -> LobbyStateResponse:
+        raw = await self.post(f"/lobby/{lobby_id}/join")
+        return LobbyStateResponse.model_validate(raw)
+
+    async def leave_lobby(self, lobby_id: str) -> None:
+        await self.post(f"/lobby/{lobby_id}/leave")

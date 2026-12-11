@@ -1,10 +1,13 @@
-from client.api_client import ApiClient, ApiContext, get_api
+from client.api_client import ApiClient
+from client.context import ApiContext, get_api
 from client.styles import COLOR_DARK, page_wrapper, primary_button, setup_page_theme
 from client.views.auth import ForgotPasswordView, LoginView, RegisterView
 from client.views.canvas import CanvasView
 from client.views.home import HomeView
+from client.views.create_lobby import CreateLobbyView
+from client.views.lobby_room import LobbyRoomView
+from client.views.minigames import MinigamesView
 import flet as ft
-
 
 @ft.component
 def NotFoundView():
@@ -68,6 +71,9 @@ def guest_only(view_component):
 
 ProtectedHomeView = protected(HomeView)
 ProtectedCanvasView = protected(CanvasView)
+ProtectedMinigamesView = protected(MinigamesView)
+ProtectedCreateLobbyView = protected(CreateLobbyView)
+ProtectedLobbyRoomView = protected(LobbyRoomView)
 
 GuestLoginView = guest_only(LoginView)
 GuestRegisterView = guest_only(RegisterView)
@@ -79,6 +85,9 @@ ROUTES = [
     ft.Route(path="/auth/register", component=GuestRegisterView),
     ft.Route(path="/auth/forgot", component=GuestForgotPasswordView),
     ft.Route(path="/canvas", component=ProtectedCanvasView),
+    ft.Route(path="/minigames", component=ProtectedMinigamesView),
+    ft.Route(path="/minigames/create", component=ProtectedCreateLobbyView),
+    ft.Route(path="/minigames/lobby/:lobby_id", component=ProtectedLobbyRoomView),
 ]
 
 
@@ -98,14 +107,8 @@ def Root():
             ft.View(
                 route="/",
                 padding=0,
-                controls=[
-                    page_wrapper(
-                        ft.Column(
-                            [ft.ProgressRing()],
-                            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                        )
-                    )
-                ],
+                bgcolor=ft.Colors.TRANSPARENT,
+                controls=[page_wrapper(ft.ProgressRing(color=COLOR_DARK))],
             )
         ]
     return ft.Router(routes=ROUTES, not_found=NotFoundView, manage_views=True)

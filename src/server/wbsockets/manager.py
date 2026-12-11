@@ -7,25 +7,30 @@ from dataclasses import dataclass
 
 from fastapi import WebSocket
 
+from shared.enums.ws import WsCloseCode
 from server.core.redis import get_redis
+from server.settings import settings
 
 logger = logging.getLogger(__name__)
 
 WS_CONN_KEY_PREFIX = "ws:conn:"
-WS_CONN_TTL_SECONDS = 60
 
 
 def _conn_key(user_id: int) -> str:
     return f"{WS_CONN_KEY_PREFIX}{user_id}"
 
+def room_key(channel: str, channel_id: str | None = None) -> str:
+    return f"{channel}:{channel_id}" if channel_id else str(channel)
 
 @dataclass(slots=True)
 class Connection:
     ws: WebSocket
     channel: str
+    room: str
     user_id: int
     nickname: str
     conn_id: str
+    channel_id: str | None = None
 
 
 class ConnectionManager:
@@ -34,17 +39,31 @@ class ConnectionManager:
         self._rooms: dict[str, set[WebSocket]] = defaultdict(set)
 
     async def connect(
-        self, channel: str, ws: WebSocket, user_id: int, nickname: str, join_room: bool = True
+        self,
+        channel: str,
+        ws: WebSocket,
+        user_id: int,
+        nickname: str,
+        channel_id: str | None = None,
+        join_room: bool = True,
     ) -> None:
         await ws.accept()
         conn_id = uuid.uuid4().hex
+        room = room_key(channel, channel_id)
         self._connections[ws] = Connection(
-            ws=ws, channel=channel, user_id=user_id, nickname=nickname, conn_id=conn_id
+            ws=ws,
+            channel=str(channel),
+            room=room,
+            user_id=user_id,
+            nickname=nickname,
+            conn_id=conn_id,
+            channel_id=channel_id,
         )
+        
         if join_room:
-            self._rooms[channel].add(ws)
+            self._rooms[room].add(ws)
         if user_id > 0:
-            await self._register(user_id, conn_id, channel)
+            await self._register(user_id, conn_id, str(channel), channel_id)
 
     def join_room(self, channel: str, ws: WebSocket) -> None:
         if ws in self._connections:
@@ -105,10 +124,24 @@ class ConnectionManager:
             await self.disconnect(ws)
         return sent
 
-    async def _register(self, user_id: int, conn_id: str, channel: str) -> None:
+    async def kick_from_room(self, room: str, user_id: int, payload: dict) -> None:
+        targets = [
+            ws
+            for ws in list(self._rooms.get(room, ()))
+            if (conn := self._connections.get(ws)) is not None and conn.user_id == user_id
+        ]
+        for ws in targets:
+            await self.send(ws, payload)
+            try:
+                await ws.close(code=WsCloseCode.FORBIDDEN)
+            except Exception:
+                pass
+            await self.disconnect(ws)
+
+    async def _register(self, user_id: int, conn_id: str, channel: str, channel_id: str | None = None) -> None:
         try:
-            payload = json.dumps({"conn_id": conn_id, "channel": str(channel), "channel_id": None})
-            await get_redis().set(_conn_key(user_id), payload, ex=WS_CONN_TTL_SECONDS)
+            payload = json.dumps({"conn_id": conn_id, "channel": channel, "channel_id": channel_id})
+            await get_redis().set(_conn_key(user_id), payload, ex=settings.WS_CONN_TTL_SECONDS)
         except Exception:
             logger.warning("manager: реестр подключений в Redis недоступен")
 

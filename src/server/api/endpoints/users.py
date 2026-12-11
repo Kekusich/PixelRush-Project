@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from server.api.deps import get_bearer_token, get_current_user
 from server.core import sessions
 from server.core.postgres import get_session
-from server.exceptions import NicknameTakenError
+from server.exceptions.auth import NicknameTakenError
 from server.models.user import User
 from server.repositories.user_repo import UserRepository
 from shared.schemas.auth import UpdateNicknameRequest

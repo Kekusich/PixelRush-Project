@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     DEBUG: bool = False
 
     SESSION_TTL_DAYS: int = 7
+    LOBBY_TTL_SECONDS: int = 15 * 60
+    WS_CONN_TTL_SECONDS: int = 60
 
     @property
     def db_url(self) -> str:

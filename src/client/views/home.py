@@ -1,6 +1,6 @@
 import flet as ft
 
-from client.api_client import get_api
+from client.context import get_api
 from client.styles import (
     COLOR_DARK,
     COLOR_LIGHT_DARK,

@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends
 
 from server.api.deps import get_current_session
-from server.exceptions import CanvasNotStartedError
+from server.exceptions.canvas import CanvasNotStartedError
 from server.services.canvas_service import canvas_service
 
 router = APIRouter()

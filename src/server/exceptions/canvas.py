@@ -1,4 +1,4 @@
-from .base import AppException
+from server.exceptions.base import AppException
 
 
 class CanvasNotStartedError(AppException):

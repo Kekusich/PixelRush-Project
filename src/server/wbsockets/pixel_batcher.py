@@ -4,7 +4,7 @@ import time
 
 from server.wbsockets.manager import manager
 from shared.board import pack_pixels_batch
-from shared.enums import WsChannel
+from shared.enums.ws import WsChannel
 
 logger = logging.getLogger(__name__)
 
