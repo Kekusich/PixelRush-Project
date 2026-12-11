@@ -19,10 +19,11 @@ def mode_card(title: str, subtitle: str, icon_src: str, on_click) -> ft.Containe
                 ft.Container(
                     content=ft.Image(
                         src=icon_src,
-                        width=72,
-                        height=72,
+                        width=128,
+                        height=128,
                         fit=ft.BoxFit.CONTAIN,
                     ),
+                    width=170,
                     alignment=ft.Alignment.CENTER,
                     expand=True,
                 ),
@@ -39,7 +40,7 @@ def mode_card(title: str, subtitle: str, icon_src: str, on_click) -> ft.Containe
                 ),
             ],
             spacing=4,
-            alignment=ft.MainAxisAlignment.END,
+            horizontal_alignment=ft.CrossAxisAlignment.START,
         ),
         width=210,
         height=260,
