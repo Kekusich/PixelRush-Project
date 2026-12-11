@@ -16,13 +16,16 @@ def mode_card(title: str, subtitle: str, icon_src: str, on_click) -> ft.Containe
     return ft.Container(
         content=ft.Column(
             [
-                ft.Image(
-                    src=icon_src,
-                    width=56,
-                    height=56,
-                    fit=ft.BoxFit.CONTAIN,
+                ft.Container(
+                    content=ft.Image(
+                        src=icon_src,
+                        width=72,
+                        height=72,
+                        fit=ft.BoxFit.CONTAIN,
+                    ),
+                    alignment=ft.Alignment.CENTER,
+                    expand=True,
                 ),
-                ft.Container(expand=True),
                 ft.Text(
                     title,
                     size=20,
