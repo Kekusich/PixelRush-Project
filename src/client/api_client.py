@@ -79,6 +79,9 @@ class ApiClient:
     async def post(self, path: str, json: dict | None = None, **kwargs) -> dict:
         return await self._request("POST", path, json=json, **kwargs)
 
+    async def patch(self, path: str, json: dict | None = None, **kwargs) -> dict:
+        return await self._request("PATCH", path, json=json, **kwargs)
+
     async def _request(self, method: str, path: str, **kwargs) -> dict:
         http = self._ensure_http()
         response = await http.request(method, f"{API_PREFIX}{path}", **kwargs)
@@ -153,3 +156,17 @@ class ApiClient:
 
     async def leave_lobby(self, lobby_id: str) -> None:
         await self.post(f"/lobby/{lobby_id}/leave")
+
+    # --- Users / Profile ---
+    async def refresh_me(self) -> dict:
+        self.current_user = await self.get("/users/me")
+        return self.current_user
+
+    async def update_nickname(self, nickname: str) -> dict:
+        self.current_user = await self.patch("/users/me", json={"nickname": nickname})
+        return self.current_user
+
+    async def upload_avatar(self, filename: str, data: bytes, content_type: str) -> dict:
+        files = {"file": (filename, data, content_type)}
+        self.current_user = await self._request("POST", "/users/me/avatar", files=files)
+        return self.current_user
