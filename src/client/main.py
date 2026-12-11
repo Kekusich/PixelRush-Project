@@ -4,10 +4,13 @@ from client.styles import COLOR_DARK, page_wrapper, primary_button, setup_page_t
 from client.views.auth import ForgotPasswordView, LoginView, RegisterView
 from client.views.canvas import CanvasView
 from client.views.home import HomeView
+from client.views.profile_edit import EditProfileView
+from client.views.profile import ProfileView
 from client.views.create_lobby import CreateLobbyView
 from client.views.lobby_room import LobbyRoomView
 from client.views.minigames import MinigamesView
 import flet as ft
+
 
 @ft.component
 def NotFoundView():
@@ -71,6 +74,8 @@ def guest_only(view_component):
 
 ProtectedHomeView = protected(HomeView)
 ProtectedCanvasView = protected(CanvasView)
+ProtectedProfileView = protected(ProfileView)
+ProtectedEditProfileView = protected(EditProfileView)
 ProtectedMinigamesView = protected(MinigamesView)
 ProtectedCreateLobbyView = protected(CreateLobbyView)
 ProtectedLobbyRoomView = protected(LobbyRoomView)
@@ -85,6 +90,8 @@ ROUTES = [
     ft.Route(path="/auth/register", component=GuestRegisterView),
     ft.Route(path="/auth/forgot", component=GuestForgotPasswordView),
     ft.Route(path="/canvas", component=ProtectedCanvasView),
+    ft.Route(path="/profile", component=ProtectedProfileView),
+    ft.Route(path="/profile/edit", component=ProtectedEditProfileView),
     ft.Route(path="/minigames", component=ProtectedMinigamesView),
     ft.Route(path="/minigames/create", component=ProtectedCreateLobbyView),
     ft.Route(path="/minigames/lobby/:lobby_id", component=ProtectedLobbyRoomView),

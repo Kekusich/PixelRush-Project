@@ -1,12 +1,10 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, File, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from server.api.deps import get_bearer_token, get_current_user
-from server.core import sessions
 from server.core.postgres import get_session
-from server.exceptions.auth import NicknameTakenError
 from server.models.user import User
-from server.repositories.user_repo import UserRepository
+from server.services.user_service import UserService
 from shared.schemas.auth import UpdateNicknameRequest
 from shared.schemas.user import UserResponse
 
@@ -25,13 +23,15 @@ async def update_me(
     token: str = Depends(get_bearer_token),
     db_session: AsyncSession = Depends(get_session),
 ) -> UserResponse:
-    nickname = payload.nickname.strip()
-    repo = UserRepository(db_session)
-    existing = await repo.get_by_nickname(nickname)
-    if existing is not None and existing.id != user.id:
-        raise NicknameTakenError
-    user.nickname = nickname
-    await db_session.flush()
-    await db_session.refresh(user)
-    await sessions.update_session_nickname(token, nickname)
-    return UserResponse.model_validate(user)
+    updated = await UserService(db_session).update_nickname(user, token, payload.nickname)
+    return UserResponse.model_validate(updated)
+
+
+@router.post("/me/avatar", response_model=UserResponse)
+async def upload_avatar(
+    file: UploadFile = File(...),
+    user: User = Depends(get_current_user),
+    db_session: AsyncSession = Depends(get_session),
+) -> UserResponse:
+    updated = await UserService(db_session).update_avatar(user, file)
+    return UserResponse.model_validate(updated)

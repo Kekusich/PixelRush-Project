@@ -23,3 +23,9 @@ class NicknameTakenError(AppException):
     status_code = 409
     error = "nickname_taken"
     template = "Данное имя уже занято!"
+
+
+class InvalidAvatarError(AppException):
+    status_code = 400
+    error = "invalid_avatar"
+    template = "{reason}"

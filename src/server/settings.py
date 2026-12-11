@@ -31,6 +31,18 @@ class Settings(BaseSettings):
     LOBBY_TTL_SECONDS: int = 15 * 60
     WS_CONN_TTL_SECONDS: int = 60
 
+    UPLOADS_DIR: str = "uploads"
+    MAX_AVATAR_SIZE_MB: int = 2
+
+    @property
+    def uploads_path(self) -> Path:
+        path = Path(self.UPLOADS_DIR)
+        return path if path.is_absolute() else BASE_DIR.parent.parent / path
+
+    @property
+    def max_avatar_bytes(self) -> int:
+        return self.MAX_AVATAR_SIZE_MB * 1024 * 1024
+
     @property
     def db_url(self) -> str:
         return (
