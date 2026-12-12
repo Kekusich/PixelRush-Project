@@ -9,6 +9,9 @@ from client.views.profile import ProfileView
 from client.views.create_lobby import CreateLobbyView
 from client.views.lobby_room import LobbyRoomView
 from client.views.minigames import MinigamesView
+from client.views.clans import ClansView
+from client.views.clan import ClanView
+from client.views.create_clan import CreateClanView
 import flet as ft
 
 
@@ -79,6 +82,9 @@ ProtectedEditProfileView = protected(EditProfileView)
 ProtectedMinigamesView = protected(MinigamesView)
 ProtectedCreateLobbyView = protected(CreateLobbyView)
 ProtectedLobbyRoomView = protected(LobbyRoomView)
+ProtectedClansView = protected(ClansView)
+ProtectedClanView = protected(ClanView)
+ProtectedCreateClanView = protected(CreateClanView)
 
 GuestLoginView = guest_only(LoginView)
 GuestRegisterView = guest_only(RegisterView)
@@ -95,6 +101,9 @@ ROUTES = [
     ft.Route(path="/minigames", component=ProtectedMinigamesView),
     ft.Route(path="/minigames/create", component=ProtectedCreateLobbyView),
     ft.Route(path="/minigames/lobby/:lobby_id", component=ProtectedLobbyRoomView),
+    ft.Route(path="/clans", component=ProtectedClansView),
+    ft.Route(path="/clans/create", component=ProtectedCreateClanView),
+    ft.Route(path="/clan/:clan_id", component=ProtectedClanView),
 ]
 
 

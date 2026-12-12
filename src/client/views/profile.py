@@ -72,12 +72,21 @@ def ProfileView():
     api = get_api()
 
     user, set_user = ft.use_state(api.current_user)
+    clan_name, set_clan_name = ft.use_state(None)
     error_text, set_error_text = ft.use_state(None)
 
     async def load_profile():
         try:
             fresh = await api.refresh_me()
             set_user(fresh)
+            if fresh.get("clan_id"):
+                try:
+                    clan = await api.get_clan(fresh["clan_id"])
+                    set_clan_name(clan.name)
+                except Exception:
+                    set_clan_name(None)
+            else:
+                set_clan_name(None)
         except Exception as exc:
             set_error_text(humanize_error(exc))
 
@@ -144,6 +153,20 @@ def ProfileView():
         ),
     )
 
+    if user is not None and user.get("clan_id"):
+        clan_row_control = ft.Container(
+            content=ft.Text(
+                clan_name or "…",
+                size=14,
+                weight=ft.FontWeight.BOLD,
+                color=COLOR_DARK,
+            ),
+            on_click=lambda _: page.navigate(f"/clan/{user['clan_id']}"),
+            ink=True,
+        )
+    else:
+        clan_row_control = ft.Text("Нет клана", size=14, weight=ft.FontWeight.BOLD, color=COLOR_DARK)
+
     meta_card = surface_panel(
         padding=0,
         radius=16,
@@ -156,7 +179,7 @@ def ProfileView():
                         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                         controls=[
                             ft.Text("Клан", size=14, color=COLOR_LIGHT_DARK),
-                            ft.Text("Нет клана", size=14, weight=ft.FontWeight.BOLD, color=COLOR_DARK),
+                            clan_row_control,
                         ],
                     ),
                 ),

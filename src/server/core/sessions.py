@@ -46,3 +46,14 @@ async def update_session_nickname(token: str, nickname: str) -> None:
     payload["nickname"] = nickname
     ttl = await redis.ttl(key)
     await redis.set(key, json.dumps(payload), ex=ttl if ttl > 0 else None)
+
+async def update_session_clan(token: str, clan_id: int | None) -> None:
+    redis = get_redis()
+    key = _key(hash_session_token(token))
+    raw = await redis.get(key)
+    if raw is None:
+        return
+    payload = json.loads(raw)
+    payload["clan_id"] = clan_id
+    ttl = await redis.ttl(key)
+    await redis.set(key, json.dumps(payload), ex=ttl if ttl > 0 else None)
