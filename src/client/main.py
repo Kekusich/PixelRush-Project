@@ -19,29 +19,21 @@ from client.views.profile_edit import EditProfileView
 @ft.component
 def NotFoundView():
     page = ft.context.page
-    return ft.View(
-        route="/404",
-        padding=0,
-        bgcolor=ft.Colors.TRANSPARENT,
-        controls=[
-            page_wrapper(
-                ft.Column(
-                    [
-                        ft.Text(
-                            "404", size=48, weight=ft.FontWeight.BOLD, color=COLOR_DARK
-                        ),
-                        ft.Text("Страница не найдена", size=18, color=COLOR_DARK),
-                        ft.Container(height=10),
-                        primary_button(
-                            "На главную", on_click=lambda _: page.navigate("/"), width=220
-                        ),
-                    ],
-                    horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                )
-            )
-        ],
+    return page_wrapper(
+        ft.Column(
+            [
+                ft.Text(
+                    "404", size=48, weight=ft.FontWeight.BOLD, color=COLOR_DARK
+                ),
+                ft.Text("Страница не найдена", size=18, color=COLOR_DARK),
+                ft.Container(height=10),
+                primary_button(
+                    "На главную", on_click=lambda _: page.navigate("/"), width=220
+                ),
+            ],
+            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+        )
     )
-
 
 
 ROUTES = [
