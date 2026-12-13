@@ -469,7 +469,7 @@ def MatchCorridorView():
         )
 
     sidebar = ft.Container(
-        width=310,
+        width=400,
         content=ft.Column(
             spacing=14,
             controls=[
