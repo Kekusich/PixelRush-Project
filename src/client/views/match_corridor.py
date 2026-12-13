@@ -298,7 +298,7 @@ def MatchCorridorView():
                     page.run_task(client.close)
 
                 async def delayed_redirect():
-                    await asyncio.sleep(2.0)
+                    await asyncio.sleep(3.0)
                     page.navigate("/minigames/match/result")
 
                 redirect_task_ref.current = page.run_task(delayed_redirect)
@@ -469,7 +469,7 @@ def MatchCorridorView():
         winner_label = (
             f"Победил {winner.nickname}!"
             if winner is not None
-            else "Матч завершён!"
+            else "Матч завершен!"
         )
         turn_card_items: list[ft.Control] = [
             ft.Row(
