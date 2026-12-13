@@ -134,7 +134,11 @@ def _build_board(
     for p in sorted(match_state.players, key=lambda item: item.seat):
         if not p.active:
             continue
-        is_active = p.user_id == match_state.current_turn_user_id
+        is_active = (
+            match_state.winner_user_id == p.user_id
+            if match_state.status == "finished"
+            else p.user_id == match_state.current_turn_user_id
+        )
         layers.append(
             ft.Container(
                 key=f"pawn_{p.seat}",
@@ -200,16 +204,32 @@ def _build_board(
     )
 
 
-def _player_card(p: CorridorPlayerState, current_user_id: int | None, active_user_id: int) -> ft.Control:
-    is_turn = p.user_id == active_user_id
-    status = "Выбыл" if not p.active else ("Ходит сейчас" if is_turn else "Ожидает")
+def _player_card(
+    p: CorridorPlayerState,
+    current_user_id: int | None,
+    active_user_id: int,
+    winner_user_id: int | None = None,
+) -> ft.Control:
+    is_winner = winner_user_id is not None and p.user_id == winner_user_id
+    is_turn = winner_user_id is None and p.user_id == active_user_id
+    highlighted = is_winner or is_turn
+
+    if is_winner:
+        status = "Победитель"
+    elif not p.active:
+        status = "Выбыл"
+    elif is_turn:
+        status = "Ходит"
+    else:
+        status = "Ожидает"
+
     nick = f"{p.nickname}{' (Вы)' if p.user_id == current_user_id else ''}"
 
     return ft.Container(
-        bgcolor=ft.Colors.WHITE if is_turn else ft.Colors.with_opacity(0.65, ft.Colors.WHITE),
+        bgcolor=ft.Colors.WHITE if highlighted else ft.Colors.with_opacity(0.65, ft.Colors.WHITE),
         border=ft.Border.all(
-            2 if is_turn else 1,
-            p.color if is_turn else ft.Colors.with_opacity(0.12, COLOR_DARK),
+            2 if highlighted else 1,
+            p.color if highlighted else ft.Colors.with_opacity(0.12, COLOR_DARK),
         ),
         border_radius=12,
         padding=ft.Padding.symmetric(horizontal=16, vertical=12),
@@ -250,6 +270,7 @@ def MatchCorridorView():
     seconds_left, set_seconds_left = ft.use_state(30)
     error_text, set_error_text = ft.use_state(None)
     ws_ref = ft.use_ref(None)
+    redirect_task_ref = ft.use_ref(None)
 
     user_dict = api.current_user or {}
     current_user_id = user_dict.get("user_id") or user_dict.get("id")
@@ -260,7 +281,11 @@ def MatchCorridorView():
         msg_type = data.get("type")
         if msg_type == "match_state":
             state = CorridorMatchState.model_validate(data["match"])
-            if state.status == "finished":
+            set_match_state(state)
+            set_hover_wall(None)
+            set_error_text(None)
+
+            if state.status == "finished" and redirect_task_ref.current is None:
                 winner = next((p for p in state.players if p.user_id == state.winner_user_id), None)
                 api.last_match_result = {
                     "did_win": state.winner_user_id == current_user_id,
@@ -271,12 +296,12 @@ def MatchCorridorView():
                 ws_ref.current = None
                 if client is not None:
                     page.run_task(client.close)
-                page.navigate("/minigames/match/result")
-                return
 
-            set_match_state(state)
-            set_hover_wall(None)
-            set_error_text(None)
+                async def delayed_redirect():
+                    await asyncio.sleep(2.0)
+                    page.navigate("/minigames/match/result")
+
+                redirect_task_ref.current = page.run_task(delayed_redirect)
         elif msg_type == "error":
             set_error_text(data.get("message", "Непредвиденная ошибка"))
 
@@ -293,6 +318,9 @@ def MatchCorridorView():
         page.run_task(start_ws)
 
         def cleanup():
+            task = redirect_task_ref.current
+            if task is not None and not task.done():
+                task.cancel()
             client = ws_ref.current
             ws_ref.current = None
             if client is not None:
@@ -336,6 +364,9 @@ def MatchCorridorView():
             set_error_text("Нет соединения с сервером")
 
     async def exit_to_lobbies(_=None):
+        task = redirect_task_ref.current
+        if task is not None and not task.done():
+            task.cancel()
         client = ws_ref.current
         ws_ref.current = None
         if client is not None:
@@ -390,6 +421,13 @@ def MatchCorridorView():
         ])
 
     me = next((p for p in match_state.players if p.user_id == current_user_id), None)
+    is_finished = match_state.status == "finished"
+    winner = (
+        next((p for p in match_state.players if p.user_id == match_state.winner_user_id), None)
+        if is_finished
+        else None
+    )
+
     is_my_turn = (
         match_state.status == "active"
         and me is not None
@@ -427,30 +465,61 @@ def MatchCorridorView():
         on_send=send_ws,
     )
 
-    turn_card_items: list[ft.Control] = [
-        ft.Row(
-            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-            controls=[
-                ft.Text(
-                    "Ваш ход!" if is_my_turn else "Ход соперника",
-                    size=18,
-                    weight=ft.FontWeight.BOLD,
-                    color=COLOR_DARK,
-                ),
-                ft.Container(
-                    bgcolor=COLOR_DARK,
-                    border_radius=8,
-                    padding=ft.Padding.symmetric(horizontal=10, vertical=4),
-                    content=ft.Text(
-                        f"{seconds_left} с",
-                        size=13,
-                        weight=ft.FontWeight.BOLD,
-                        color=ft.Colors.WHITE,
+    if is_finished:
+        winner_label = (
+            f"Победил {winner.nickname}!"
+            if winner is not None
+            else "Матч завершён!"
+        )
+        turn_card_items: list[ft.Control] = [
+            ft.Row(
+                spacing=10,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                controls=[
+                    *(
+                        [ft.Container(width=18, height=18, border_radius=9, bgcolor=winner.color)]
+                        if winner is not None
+                        else []
                     ),
-                ),
-            ],
-        ),
-    ]
+                    ft.Text(
+                        winner_label,
+                        size=18,
+                        weight=ft.FontWeight.BOLD,
+                        color=COLOR_DARK,
+                    ),
+                ],
+            ),
+            ft.Text(
+                match_state.win_reason or "Игра окончена",
+                size=13,
+                color=COLOR_LIGHT_DARK,
+            ),
+        ]
+    else:
+        turn_card_items = [
+            ft.Row(
+                alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                controls=[
+                    ft.Text(
+                        "Ваш ход!" if is_my_turn else "Ход соперника",
+                        size=18,
+                        weight=ft.FontWeight.BOLD,
+                        color=COLOR_DARK,
+                    ),
+                    ft.Container(
+                        bgcolor=COLOR_DARK,
+                        border_radius=8,
+                        padding=ft.Padding.symmetric(horizontal=10, vertical=4),
+                        content=ft.Text(
+                            f"{seconds_left} с",
+                            size=13,
+                            weight=ft.FontWeight.BOLD,
+                            color=ft.Colors.WHITE,
+                        ),
+                    ),
+                ],
+            ),
+        ]
 
     if can_place_walls:
         turn_card_items.append(
@@ -489,16 +558,27 @@ def MatchCorridorView():
                         controls=[
                             ft.Text("Игроки", size=15, weight=ft.FontWeight.BOLD, color=COLOR_DARK),
                             *[
-                                _player_card(p, current_user_id, match_state.current_turn_user_id)
+                                _player_card(
+                                    p,
+                                    current_user_id,
+                                    match_state.current_turn_user_id,
+                                    match_state.winner_user_id,
+                                )
                                 for p in sorted(match_state.players, key=lambda item: item.seat)
                             ],
                         ],
                     ),
                 ),
                 *([message_banner(error_text)] if error_text else []),
-                ft.Row(
-                    alignment=ft.MainAxisAlignment.CENTER,
-                    controls=[text_button("Сдаться", on_click=lambda _: send_ws({"type": "surrender_match"}))],
+                *(
+                    [
+                        ft.Row(
+                            alignment=ft.MainAxisAlignment.CENTER,
+                            controls=[text_button("Сдаться", on_click=lambda _: send_ws({"type": "surrender_match"}))],
+                        )
+                    ]
+                    if not is_finished
+                    else []
                 ),
             ],
         ),
