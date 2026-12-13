@@ -128,22 +128,27 @@ class WsClient:
             self._on_state(state)
 
     async def close(self) -> None:
+        if self._stop.is_set():
+            return
         self._stop.set()
-        self._online.set()
-        self._clear_outgoing()
+        self._online.clear()
+        self._set_state(WsConnectionState.OFFLINE)
+
         try:
             self._outgoing.put_nowait(None)
         except asyncio.QueueFull:
             pass
-        ws = self._ws
-        if ws is not None:
+
+        if self._ws is not None:
             try:
-                await ws.close()
+                await self._ws.close()
             except Exception:
                 pass
-        tasks = [t for t in (self._task, self._sender_task) if t is not None]
-        for task in tasks:
-            task.cancel()
-        await asyncio.gather(*tasks, return_exceptions=True)
-        self._ws = None
-        self._set_state(WsConnectionState.OFFLINE)
+            self._ws = None
+
+        current = asyncio.current_task()
+        for task in (self._task, self._sender_task):
+            if task is not None and task is not current and not task.done():
+                task.cancel()
+        self._task = None
+        self._sender_task = None

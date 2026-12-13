@@ -5,6 +5,7 @@ from server.core import sessions
 from server.wbsockets.handlers.base import BaseWsHandler
 from server.wbsockets.handlers.canvas import CanvasWsHandler
 from server.wbsockets.handlers.lobby import LobbyWsHandler
+from server.wbsockets.handlers.match import MatchWsHandler
 from server.wbsockets.manager import room_key, manager
 from shared.enums.ws import WsChannel, WsCloseCode, WsErrorCode
 from shared.schemas.ws import (
@@ -23,7 +24,7 @@ REQUIRES_AUTH: set[WsChannel] = set(WsChannel)
 CHANNEL_HANDLERS: dict[WsChannel, BaseWsHandler] = {
     WsChannel.CANVAS: CanvasWsHandler(),
     WsChannel.LOBBY: LobbyWsHandler(),
-    WsChannel.MATCH: BaseWsHandler(),
+    WsChannel.MATCH: MatchWsHandler(),
 }
 
 def _error(code: WsErrorCode, message: str) -> dict:
@@ -35,6 +36,7 @@ async def ws_channel(
     channel: str,
     token: str = Query(default=""),
     lobby_id: str | None = Query(default=None),
+    match_id: str | None = Query(default=None)
 ) -> None:
     try:
         ws_channel_enum = WsChannel(channel)
@@ -50,7 +52,12 @@ async def ws_channel(
         return
 
     handler = CHANNEL_HANDLERS[ws_channel_enum]
-    room_id = lobby_id if ws_channel_enum == WsChannel.LOBBY else None
+    if ws_channel_enum == WsChannel.LOBBY:
+        room_id = lobby_id
+    elif ws_channel_enum == WsChannel.MATCH:
+        room_id = match_id
+    else:
+        room_id = None
 
     if not await handler.validate_connect(room_id):
         await websocket.accept()

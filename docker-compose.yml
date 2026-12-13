@@ -29,6 +29,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
   app:
     build:
       context: .
@@ -39,8 +40,11 @@ services:
     environment:
       POSTGRES_HOST: postgres
       REDIS_HOST: redis
+      UPLOADS_DIR: /app/uploads
     ports:
       - "8000:8000"
+    volumes:
+      - pixelrush_uploads:/app/uploads
     depends_on:
       postgres:
         condition: service_healthy
@@ -50,3 +54,4 @@ services:
 volumes:
   pixelrush_pgdata:
   pixelrush_redisdata:
+  pixelrush_uploads:
