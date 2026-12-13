@@ -50,6 +50,7 @@ def _hit_test_wall(px: float, py: float, orient: Orientation) -> tuple[int, int,
 
 def _build_board(
     match_state: CorridorMatchState,
+    me: CorridorPlayerState | None,
     valid_cells: set[tuple[int, int]],
     can_place_walls: bool,
     wall_orient: Orientation,
@@ -58,21 +59,41 @@ def _build_board(
     on_hover_wall,
     on_send,
 ) -> ft.Control:
+    my_goal_cells: set[tuple[int, int]] = set()
+    if me is not None and me.active:
+        if me.seat == 0:
+            my_goal_cells = {(x, BOARD_SIZE - 1) for x in range(BOARD_SIZE)}
+        elif me.seat == 1:
+            my_goal_cells = {(x, 0) for x in range(BOARD_SIZE)}
+        elif me.seat == 2:
+            my_goal_cells = {(BOARD_SIZE - 1, y) for y in range(BOARD_SIZE)}
+        elif me.seat == 3:
+            my_goal_cells = {(0, y) for y in range(BOARD_SIZE)}
+
     layers: list[ft.Control] = []
     for y in range(BOARD_SIZE):
         for x in range(BOARD_SIZE):
             is_valid = (x, y) in valid_cells
+            is_my_goal = (x, y) in my_goal_cells and me is not None
+
+            if is_valid:
+                cell_bgcolor = ft.Colors.with_opacity(0.22, "#16A34A")
+                cell_border = ft.Border.all(2, "#16A34A")
+            elif is_my_goal:
+                cell_bgcolor = ft.Colors.with_opacity(0.15, me.color)
+                cell_border = ft.Border.all(1.5, ft.Colors.with_opacity(0.4, me.color))
+            else:
+                cell_bgcolor = ft.Colors.WHITE
+                cell_border = ft.Border.all(1, ft.Colors.with_opacity(0.12, COLOR_DARK))
+
             layers.append(
                 ft.Container(
                     left=x * STEP_PX,
                     top=y * STEP_PX,
                     width=CELL_PX,
                     height=CELL_PX,
-                    bgcolor=ft.Colors.with_opacity(0.22, "#16A34A") if is_valid else ft.Colors.WHITE,
-                    border=ft.Border.all(
-                        2 if is_valid else 1,
-                        "#16A34A" if is_valid else ft.Colors.with_opacity(0.12, COLOR_DARK),
-                    ),
+                    bgcolor=cell_bgcolor,
+                    border=cell_border,
                     border_radius=8,
                     alignment=ft.Alignment.CENTER,
                     content=(
@@ -393,6 +414,7 @@ def MatchCorridorView():
 
     board_widget = _build_board(
         match_state=match_state,
+        me=me,
         valid_cells=valid_cells,
         can_place_walls=can_place_walls,
         wall_orient=orient_typed,
