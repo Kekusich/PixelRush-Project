@@ -6,8 +6,14 @@
 
     if (token) sessionStorage.setItem("pr_token", token);
     if (window.location.search) {
-        window.history.replaceState({}, "", window.location.pathname);
+        window.history.replaceState({ canvas: true }, "", window.location.pathname);
     }
+
+    window.history.pushState({ canvasActive: true }, "", window.location.pathname);
+    window.addEventListener("popstate", () => {
+        goHome();
+    });
+
 
     if (!token) {
         window.location.href = "/";
