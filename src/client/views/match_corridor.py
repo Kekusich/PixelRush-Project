@@ -62,13 +62,13 @@ def _build_board(
     my_goal_cells: set[tuple[int, int]] = set()
     if me is not None and me.active:
         if me.seat == 0:
-            my_goal_cells = {(x, BOARD_SIZE - 1) for x in range(BOARD_SIZE)}
-        elif me.seat == 1:
             my_goal_cells = {(x, 0) for x in range(BOARD_SIZE)}
+        elif me.seat == 1:
+            my_goal_cells = {(x, BOARD_SIZE - 1) for x in range(BOARD_SIZE)}
         elif me.seat == 2:
-            my_goal_cells = {(BOARD_SIZE - 1, y) for y in range(BOARD_SIZE)}
-        elif me.seat == 3:
             my_goal_cells = {(0, y) for y in range(BOARD_SIZE)}
+        elif me.seat == 3:
+            my_goal_cells = {(BOARD_SIZE - 1, y) for y in range(BOARD_SIZE)}
 
     layers: list[ft.Control] = []
     for y in range(BOARD_SIZE):
