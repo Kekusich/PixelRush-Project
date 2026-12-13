@@ -3,16 +3,17 @@ import flet as ft
 from client.api_client import humanize_error
 from client.context import get_api
 from client.styles import (
-    CLAN_DARK,
     CLAN_HOVER,
-    CLAN_LIGHT,
-    CLAN_SURFACE,
+    COLOR_DARK,
+    COLOR_LIGHT_DARK,
+    COLOR_SURFACE,
     clan_button,
     clan_card,
     clan_page,
     clan_row_divider,
-    clan_topbar,
+    header,
     message_banner,
+    nav_button,
 )
 
 
@@ -44,7 +45,6 @@ def ClanRow(clan, my_clan_id: int | None, page, on_error):
         action = clan_button(
             "Вы участник",
             on_click=go_clan,
-            bgcolor=CLAN_LIGHT,
             padding=ft.Padding.symmetric(horizontal=18, vertical=10),
         )
     else:
@@ -62,7 +62,7 @@ def ClanRow(clan, my_clan_id: int | None, page, on_error):
                         clan.name,
                         size=19,
                         weight=ft.FontWeight.BOLD,
-                        color=CLAN_DARK,
+                        color=COLOR_DARK,
                     ),
                     width=200,
                     on_click=go_clan,
@@ -71,13 +71,13 @@ def ClanRow(clan, my_clan_id: int | None, page, on_error):
                 ft.Text(
                     clan.description,
                     size=15,
-                    color=CLAN_LIGHT,
+                    color=COLOR_LIGHT_DARK,
                     expand=True,
                 ),
                 ft.Text(
                     f"{clan.current_members}/{clan.max_members} человек(а)",
                     size=15,
-                    color=CLAN_LIGHT,
+                    color=COLOR_LIGHT_DARK,
                     text_align=ft.TextAlign.RIGHT,
                 ),
                 action,
@@ -85,7 +85,7 @@ def ClanRow(clan, my_clan_id: int | None, page, on_error):
             spacing=20,
         ),
         padding=ft.Padding.symmetric(horizontal=24, vertical=18),
-        bgcolor=CLAN_HOVER if hovered else CLAN_SURFACE,
+        bgcolor=CLAN_HOVER if hovered else COLOR_SURFACE,
         on_hover=handle_hover,
     )
 
@@ -119,16 +119,16 @@ def ClansView():
     async def go_create(e=None):
         page.navigate("/clans/create")
 
-    topbar = ft.Row(
-        [
-            clan_topbar(
-                right_controls=[
-                    clan_button("На главную", on_click=go_home),
-                ],
-                on_home=go_home,
-            )
-        ],
-        alignment=ft.MainAxisAlignment.CENTER,
+    topbar = ft.Container(
+        content=header(
+            title="PixelRush",
+            on_title_click=lambda _: page.navigate("/"),
+            right_controls=[
+                nav_button("На главную", on_click=go_home),
+            ],
+        ),
+        padding=ft.Padding.symmetric(horizontal=40, vertical=24),
+        max_width=1000,
     )
 
     page_head = ft.Row(
@@ -137,7 +137,7 @@ def ClansView():
                 "Кланы",
                 size=36,
                 weight=ft.FontWeight.W_800,
-                color=CLAN_DARK,
+                color=COLOR_DARK,
             ),
             clan_button(
                 "Создать клан",
@@ -151,7 +151,7 @@ def ClansView():
 
     if clans is None:
         list_content = ft.Container(
-            content=ft.ProgressRing(color=CLAN_DARK),
+            content=ft.ProgressRing(color=COLOR_DARK),
             alignment=ft.Alignment.CENTER,
             padding=ft.Padding.symmetric(vertical=24),
         )
@@ -160,7 +160,7 @@ def ClansView():
             content=ft.Text(
                 "Пока нет ни одного клана. Создай первый!",
                 size=16,
-                color=CLAN_LIGHT,
+                color=COLOR_LIGHT_DARK,
                 text_align=ft.TextAlign.CENTER,
             ),
             alignment=ft.Alignment.CENTER,

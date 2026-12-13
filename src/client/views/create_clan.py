@@ -3,14 +3,15 @@ import flet as ft
 from client.api_client import humanize_error
 from client.context import get_api
 from client.styles import (
-    CLAN_DARK,
-    CLAN_SURFACE,
+    COLOR_DARK,
+    COLOR_SURFACE,
     clan_button,
     clan_card,
     clan_input,
     clan_page,
-    clan_topbar,
+    header,
     message_banner,
+    nav_button,
     text_button,
 )
 
@@ -46,7 +47,8 @@ def CreateClanView():
                         horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                         expand=True,
                     ),
-                    bgcolor=CLAN_SURFACE,
+                    bgcolor=COLOR_SURFACE,
+                    alignment=ft.Alignment.CENTER,
                     expand=True,
                 )
             ],
@@ -77,16 +79,16 @@ def CreateClanView():
             set_error(humanize_error(exc))
             set_creating(False)
 
-    topbar = ft.Row(
-        [
-            clan_topbar(
-                right_controls=[
-                    clan_button("Назад к кланам", on_click=go_clans),
-                ],
-                on_home=go_home,
-            )
-        ],
-        alignment=ft.MainAxisAlignment.CENTER,
+    topbar = ft.Container(
+        content=header(
+            title="PixelRush",
+            on_title_click=lambda _: page.navigate("/"),
+            right_controls=[
+                nav_button("Назад к кланам", on_click=go_clans),
+            ],
+        ),
+        padding=ft.Padding.symmetric(horizontal=40, vertical=24),
+        max_width=1000,
     )
 
     form = clan_card(
@@ -139,7 +141,7 @@ def CreateClanView():
                             "Создание клана",
                             size=36,
                             weight=ft.FontWeight.W_800,
-                            color=CLAN_DARK,
+                            color=COLOR_DARK,
                             text_align=ft.TextAlign.CENTER,
                         ),
                         form,
@@ -149,4 +151,4 @@ def CreateClanView():
                 max_width=560,
             ),
         ],
-    )
+    ) 

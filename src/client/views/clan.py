@@ -3,19 +3,17 @@ import flet as ft
 from client.api_client import humanize_error
 from client.context import get_api
 from client.styles import (
-    CLAN_ACCENT,
-    CLAN_DARK,
-    CLAN_HINT,
-    CLAN_INPUT_BG,
-    CLAN_LIGHT,
-    CLAN_SURFACE,
+    COLOR_DARK,
+    COLOR_LIGHT_DARK,
+    COLOR_SURFACE,
     clan_button,
     clan_card,
     clan_input,
     clan_page,
     clan_row_divider,
-    clan_topbar,
+    header,
     message_banner,
+    nav_button,
 )
 
 CLAN_NAME_MAX_LENGTH = 40
@@ -30,13 +28,13 @@ def _member_row(member) -> ft.Container:
                     member.nickname,
                     size=17,
                     weight=ft.FontWeight.W_500,
-                    color=CLAN_DARK,
+                    color=COLOR_DARK,
                 ),
                 ft.Text(
                     "Глава клана".upper(),
                     size=12,
                     weight=ft.FontWeight.BOLD,
-                    color=CLAN_ACCENT,
+                    color=COLOR_LIGHT_DARK,
                 )
                 if member.is_owner
                 else ft.Container(),
@@ -101,22 +99,17 @@ def ClanView():
     async def go_clans(e=None):
         page.navigate("/clans")
 
-    topbar = ft.Row(
-        [
-            clan_topbar(
-                right_controls=[
-                    clan_button("Личный кабинет", on_click=go_profile),
-                    clan_button(
-                        "Кланы",
-                        on_click=go_clans,
-                        bgcolor=CLAN_ACCENT,
-                        hover_bgcolor=CLAN_ACCENT,
-                    ),
-                ],
-                on_home=go_home,
-            )
-        ],
-        alignment=ft.MainAxisAlignment.CENTER,
+    topbar = ft.Container(
+        content=header(
+            title="PixelRush",
+            on_title_click=lambda _: page.navigate("/"),
+            right_controls=[
+                nav_button("Личный кабинет", on_click=go_profile),
+                nav_button("Кланы", on_click=go_clans),
+            ],
+        ),
+        padding=ft.Padding.symmetric(horizontal=40, vertical=24),
+        max_width=1000,
     )
 
     if not api.token:
@@ -131,7 +124,8 @@ def ClanView():
                         horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                         expand=True,
                     ),
-                    bgcolor=CLAN_SURFACE,
+                    bgcolor=COLOR_SURFACE,
+                    alignment=ft.Alignment.CENTER,
                     expand=True,
                 )
             ],
@@ -151,12 +145,12 @@ def ClanView():
                             "Клан не найден",
                             size=32,
                             weight=ft.FontWeight.W_800,
-                            color=CLAN_DARK,
+                            color=COLOR_DARK,
                         ),
                         ft.Text(
                             "Возможно, он был расформирован или ссылка устарела.",
                             size=16,
-                            color=CLAN_LIGHT,
+                            color=COLOR_LIGHT_DARK,
                         ),
                         ft.Container(height=12),
                         clan_button(
@@ -175,7 +169,7 @@ def ClanView():
             "/clan",
             [
                 ft.Container(content=topbar, padding=ft.Padding.only(bottom=24)),
-                ft.ProgressRing(color=CLAN_DARK),
+                ft.ProgressRing(color=COLOR_DARK),
             ],
         )
 
@@ -252,7 +246,7 @@ def ClanView():
                         "Редактирование клана",
                         size=24,
                         weight=ft.FontWeight.W_800,
-                        color=CLAN_DARK,
+                        color=COLOR_DARK,
                     ),
                     clan_input(
                         "Название клана",
@@ -280,7 +274,7 @@ def ClanView():
                             clan_button(
                                 "Отмена",
                                 on_click=lambda e: set_editing(False),
-                                bgcolor=CLAN_LIGHT,
+                                bgcolor=COLOR_LIGHT_DARK,
                                 padding=ft.Padding.symmetric(horizontal=24, vertical=12),
                             ),
                         ],
@@ -299,23 +293,23 @@ def ClanView():
                         clan.name,
                         size=32,
                         weight=ft.FontWeight.W_800,
-                        color=CLAN_DARK,
+                        color=COLOR_DARK,
                     ),
                     ft.Text(
                         clan.description,
                         size=16,
-                        color=CLAN_LIGHT,
+                        color=COLOR_LIGHT_DARK,
                     ),
                 ],
                 spacing=8,
             ),
             width=960,
-            bgcolor=CLAN_SURFACE,
+            bgcolor=COLOR_SURFACE,
             border_radius=16,
             padding=ft.Padding.all(28),
             shadow=ft.BoxShadow(
                 blur_radius=24,
-                color=ft.Colors.with_opacity(0.25, CLAN_DARK),
+                color=ft.Colors.with_opacity(0.25, COLOR_DARK),
                 offset=ft.Offset(0, 8),
             ),
         )
@@ -346,14 +340,13 @@ def ClanView():
                     clan_button(
                         "Передать владение",
                         on_click=lambda e: set_transfer_open(not transfer_open),
-                        bgcolor=CLAN_ACCENT,
+                        bgcolor=COLOR_LIGHT_DARK,
                         padding=ft.Padding.symmetric(horizontal=20, vertical=12),
                     ),
                     clan_button(
                         "Распустить клан",
                         on_click=lambda e: set_disband_open(not disband_open),
-                        bgcolor=CLAN_ACCENT,
-                        hover_bgcolor=CLAN_DARK,
+                        bgcolor=COLOR_LIGHT_DARK,
                         padding=ft.Padding.symmetric(horizontal=20, vertical=12),
                     ),
                 ],
@@ -369,7 +362,7 @@ def ClanView():
                         ft.Text(
                             "Передать владение участнику:",
                             size=15,
-                            color=CLAN_DARK,
+                            color=COLOR_DARK,
                             weight=ft.FontWeight.W_600,
                         ),
                         ft.Dropdown(
@@ -378,9 +371,9 @@ def ClanView():
                             on_select=lambda e: set_transfer_target(e.control.value),
                             width=320,
                             text_size=14,
-                            color=CLAN_DARK,
-                            bgcolor=CLAN_INPUT_BG,
-                            border_color=CLAN_DARK,
+                            color=COLOR_DARK,
+                            bgcolor=ft.Colors.WHITE,
+                            border_color=COLOR_DARK,
                             content_padding=ft.Padding.symmetric(horizontal=14, vertical=8),
                         ),
                         ft.Row(
@@ -394,14 +387,14 @@ def ClanView():
                                 clan_button(
                                     "Отмена",
                                     on_click=lambda e: (set_transfer_open(False), set_transfer_target(None)),
-                                    bgcolor=CLAN_LIGHT,
+                                    bgcolor=COLOR_LIGHT_DARK,
                                     padding=ft.Padding.symmetric(horizontal=24, vertical=10),
                                 ),
                             ],
                             spacing=12,
                         ),
                         *(
-                            [ft.Text("Выберите участника из списка", size=13, color=CLAN_HINT)]
+                            [ft.Text("Выберите участника из списка", size=13, color=COLOR_LIGHT_DARK)]
                             if transfer_target is None
                             else []
                         ),
@@ -417,13 +410,12 @@ def ClanView():
                         ft.Text(
                             "Клан будет удалён вместе со всеми участниками. Вы уверены?",
                             size=15,
-                            color=CLAN_LIGHT,
+                            color=COLOR_LIGHT_DARK,
                         ),
                         clan_button(
                             "Да, распустить",
                             on_click=handle_disband,
-                            bgcolor=CLAN_ACCENT,
-                            hover_bgcolor=CLAN_DARK,
+                            bgcolor=COLOR_LIGHT_DARK,
                             padding=ft.Padding.symmetric(horizontal=20, vertical=10),
                         ),
                         clan_button(
@@ -444,7 +436,7 @@ def ClanView():
                         "Управление кланом",
                         size=22,
                         weight=ft.FontWeight.W_800,
-                        color=CLAN_DARK,
+                        color=COLOR_DARK,
                     ),
                     padding=ft.Padding.only(top=24, bottom=12),
                 ),
@@ -464,7 +456,7 @@ def ClanView():
                 "Участники",
                 size=22,
                 weight=ft.FontWeight.W_800,
-                color=CLAN_DARK,
+                color=COLOR_DARK,
             ),
             padding=ft.Padding.only(top=20, bottom=12),
         ),
@@ -478,8 +470,6 @@ def ClanView():
                 content=clan_button(
                     "Выйти из клана",
                     on_click=handle_leave,
-                    bgcolor=CLAN_ACCENT,
-                    hover_bgcolor=CLAN_DARK,
                     padding=ft.Padding.symmetric(
                         horizontal=28,
                         vertical=12,
