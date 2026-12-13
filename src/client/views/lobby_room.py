@@ -94,9 +94,6 @@ def LobbyRoomView():
             set_error_text(data.get("message", "Ошибка лобби"))
 
     async def start():
-        if not api.token:
-            page.navigate("/auth/login")
-            return
         try:
             initial = await api.join_lobby(lobby_id)
             lobby_ref.current = initial

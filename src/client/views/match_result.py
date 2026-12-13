@@ -11,6 +11,7 @@ from client.styles import (
     surface_panel,
 )
 
+
 @ft.component
 def MatchResultView():
     page = ft.context.page
@@ -21,10 +22,14 @@ def MatchResultView():
     winner_nickname: str | None = result.get("winner_nickname")
     win_reason: str = result.get("win_reason") or "Матч завершен"
 
+    def leave_to(route: str):
+        api.last_match_result = None
+        page.navigate(route)
+
     top_bar = ft.Container(
         content=header(
             title="PixelRush",
-            on_title_click=lambda _: page.navigate("/"),
+            on_title_click=lambda _: leave_to("/"),
         ),
         padding=ft.Padding.symmetric(horizontal=40, vertical=24),
         max_width=1000,
@@ -77,7 +82,7 @@ def MatchResultView():
                                         ft.Container(height=10),
                                         primary_button(
                                             "Вернуться к списку лобби",
-                                            on_click=lambda _: page.navigate("/minigames"),
+                                            on_click=lambda _: leave_to("/minigames"),
                                         ),
                                     ],
                                 ),

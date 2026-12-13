@@ -281,9 +281,6 @@ def MatchCorridorView():
             set_error_text(data.get("message", "Непредвиденная ошибка"))
 
     async def start_ws():
-        if not api.token:
-            page.navigate("/auth/login")
-            return
         client = WsClient(on_message=on_ws_message)
         ws_ref.current = client
         await client.connect(
@@ -346,8 +343,11 @@ def MatchCorridorView():
         page.navigate("/minigames")
 
     top_bar = ft.Container(
-        content=header(title="PixelRush", on_title_click=lambda _: page.run_task(exit_to_lobbies)),
-        padding=ft.Padding.symmetric(horizontal=40, vertical=20),
+        content=header(
+            title="PixelRush",
+            on_title_click=lambda _: page.run_task(exit_to_lobbies),
+        ),
+        padding=ft.Padding.symmetric(horizontal=40, vertical=24),
         max_width=1000,
     )
 
@@ -363,7 +363,10 @@ def MatchCorridorView():
                     content=ft.Column(
                         scroll=ft.ScrollMode.AUTO,
                         horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                        controls=[ft.Row([top_bar], alignment=ft.MainAxisAlignment.CENTER), *body],
+                        controls=[
+                            ft.Row([ft.Container(content=top_bar, expand=True, alignment=ft.Alignment.CENTER)]),
+                            *body,
+                        ],
                     ),
                 )
             ],
