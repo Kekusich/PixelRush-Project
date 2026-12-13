@@ -1,10 +1,10 @@
 (() => {
     const params = new URLSearchParams(window.location.search);
     const token = params.get("token") || sessionStorage.getItem("pr_token") || "";
-    const wsBase = params.get("ws_base") || sessionStorage.getItem("pr_ws_base") || "ws://localhost:8000";
+    const wsProtocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const wsBase = `${wsProtocol}//${window.location.host}`;
 
     if (token) sessionStorage.setItem("pr_token", token);
-    if (wsBase) sessionStorage.setItem("pr_ws_base", wsBase);
     if (window.location.search) {
         window.history.replaceState({}, "", window.location.pathname);
     }

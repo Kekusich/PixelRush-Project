@@ -14,11 +14,7 @@ def CanvasView():
     async def open_static_canvas():
         user = api.current_user or {}
         my_id = user.get("user_id") or user.get("id") or ""
-        query = urlencode({
-            "token": api.token or "",
-            "ws_base": WS_BASE_URL,
-            "user_id": str(my_id),
-        })
+        query = urlencode({"token": api.token or ""})
         await ft.UrlLauncher().launch_url(
             f"/static/canvas.html?{query}",
             web_only_window_name="_self",
