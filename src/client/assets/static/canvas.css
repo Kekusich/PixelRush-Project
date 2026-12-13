@@ -1,7 +1,7 @@
 @font-face {
     font-family: "ComicSans";
     src: url("/fonts/comic.ttf") format("truetype");
-    font-weight: normal;
+    font-weight: 400;
     font-style: normal;
     font-display: swap;
 }
@@ -9,7 +9,7 @@
 @font-face {
     font-family: "ComicSans";
     src: url("/fonts/comicbd.ttf") format("truetype");
-    font-weight: bold;
+    font-weight: 700;
     font-style: normal;
     font-display: swap;
 }
@@ -20,7 +20,6 @@
     --color-light-dark: #7A5A65;
     --color-error: #C62828;
     --color-canvas-bg: #E2E5E9;
-    --color-canvas-border: #4A2535;
 }
 
 *,
@@ -33,36 +32,54 @@
 }
 
 html,
-body {
+body,
+.app-root {
     margin: 0;
     padding: 0;
     width: 100%;
     height: 100%;
-    overflow: hidden !important;
+    overflow: hidden;
     overscroll-behavior: none;
     background-color: var(--color-canvas-bg);
     color: var(--color-dark);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
 }
 
 .app-root {
     position: fixed;
     inset: 0;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
 }
 
 #viewport {
     display: block;
     width: 100%;
     height: 100%;
-    background-color: var(--color-canvas-bg);
     cursor: default;
     touch-action: none;
 }
 
+#viewport.pipette {
+    cursor: crosshair;
+}
+
 #viewport.grabbing {
     cursor: grabbing;
+}
+
+.nav-btn,
+.tool-btn,
+.zoom-btn {
+    border: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    transition: opacity 0.15s ease, transform 0.1s ease, background-color 0.18s ease, color 0.18s ease;
+}
+
+.nav-btn:hover,
+.zoom-btn:hover {
+    opacity: 0.92;
 }
 
 .header-overlay {
@@ -82,7 +99,6 @@ body {
     font-size: 28px;
     font-weight: 700;
     line-height: 1.2;
-    color: var(--color-dark);
     pointer-events: auto;
     cursor: pointer;
 }
@@ -90,12 +106,10 @@ body {
 .badge {
     height: 44px;
     background: var(--color-surface);
-    border: none;
     border-radius: 12px;
     padding: 0 12px;
     font-size: 13px;
     font-weight: 700;
-    color: var(--color-dark);
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -117,25 +131,14 @@ body {
     pointer-events: auto;
     height: 42px;
     background: var(--color-dark);
-    border: none;
     border-radius: 10px;
     padding: 0 18px;
     font-size: 15px;
     font-weight: 500;
     font-synthesis: none;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
     line-height: 1;
     color: #FFFFFF;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
     justify-content: center;
-    transition: opacity 0.15s ease;
-}
-
-.nav-btn:hover {
-    opacity: 0.92;
 }
 
 .tools-overlay {
@@ -143,10 +146,6 @@ body {
     right: 20px;
     top: 96px;
     width: 126px;
-    background: transparent;
-    border: none;
-    box-shadow: none;
-    padding: 0;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -169,16 +168,11 @@ body {
     width: 100%;
     padding: 11px 14px;
     border-radius: 10px;
-    border: none;
     background: var(--color-surface);
     color: var(--color-dark);
     font-size: 14px;
     font-weight: 600;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
     gap: 8px;
-    transition: background-color 0.18s ease-in-out, color 0.18s ease-in-out;
 }
 
 .tool-btn:hover {
@@ -242,19 +236,10 @@ body {
     width: 44px;
     height: 44px;
     border-radius: 12px;
-    border: none;
     background: var(--color-dark);
     color: #FFFFFF;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
     justify-content: center;
     box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
-    transition: opacity 0.14s ease, transform 0.1s ease;
-}
-
-.zoom-btn:hover {
-    opacity: 0.92;
 }
 
 .zoom-btn:active {
@@ -263,13 +248,11 @@ body {
 
 .zoom-badge {
     cursor: pointer;
-    height: 44px;
 }
 
 #error-banner {
     display: none;
     background: rgba(198, 40, 40, 0.08);
-    border: none;
     color: var(--color-error);
     padding: 8px 12px;
     border-radius: 8px;
@@ -277,7 +260,6 @@ body {
     font-weight: 600;
 }
 
-/* Оверлей загрузки */
 #loading-overlay {
     position: fixed;
     inset: 0;
