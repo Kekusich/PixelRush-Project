@@ -109,19 +109,24 @@ class CanvasService:
         if not (0 <= x < BOARD_WIDTH and 0 <= y < BOARD_HEIGHT):
             await manager.send(websocket, _error_payload(WsErrorCode.INVALID_POSITION, "Пиксель вне границ холста"))
             return
+
+        color_index = PALETTE_INDEX[color]
+        cell_offset = y * BOARD_WIDTH + x
+        if self._board[cell_offset] == color_index:
+            return
+
         left = self.cooldown_left(user.user_id)
         if left > 0:
             await manager.send(websocket, CooldownMessage(retry_after=left, x=x, y=y).model_dump())
             return
 
         self._last_place[user.user_id] = _monotonic()
-        color_index = PALETTE_INDEX[color]
-        self._board[y * BOARD_WIDTH + x] = color_index
+        self._board[cell_offset] = color_index
         self._cached_init_bytes = None
         self._changed = True
         self._stats[user.user_id] = self._stats.get(user.user_id, 0) + 1
 
-        await self._write_cell_to_redis(y * BOARD_WIDTH + x, color_index)
+        await self._write_cell_to_redis(cell_offset, color_index)
         await self._batcher.add(x=x, y=y, color_idx=color_index, user_id=user.user_id)
 
     async def _load_board(self) -> None:
