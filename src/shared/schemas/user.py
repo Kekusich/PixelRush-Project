@@ -12,4 +12,5 @@ class UserResponse(BaseSchema):
     avatar_url: str | None
     level: int
     pixels_placed: int
+    clan_id: int | None = None
     created_at: datetime

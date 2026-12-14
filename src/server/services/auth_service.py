@@ -25,14 +25,14 @@ class AuthService:
         if await self._users.get_by_email(email) is not None:
             raise EmailTakenError
         user = await self._users.create(email, hash_password(payload.password))
-        token = await sessions.create_session(user.id, user.nickname)
+        token = await sessions.create_session(user.id, user.nickname, user.clan_id)
         return AuthResult(user=user, session_token=token)
 
     async def login(self, email: str, password: str) -> AuthResult:
         user = await self._users.get_by_email(email.lower())
         if user is None or not verify_password(password, user.password):
             raise InvalidCredentialsError
-        token = await sessions.create_session(user.id, user.nickname)
+        token = await sessions.create_session(user.id, user.nickname, user.clan_id)
         return AuthResult(user=user, session_token=token)
 
 

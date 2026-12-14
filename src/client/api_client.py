@@ -2,6 +2,13 @@ import httpx
 
 from client.config import API_BASE_URL
 from shared.enums.lobby import LobbyFormat, LobbyMode
+from shared.schemas.clan import (
+    ClanListItem,
+    ClanResponse,
+    CreateClanRequest,
+    TransferOwnershipRequest,
+    UpdateClanRequest,
+)
 from shared.schemas.lobby import CreateLobbyRequest, LobbyListItem, LobbyStateResponse
 
 API_PREFIX = "/api"
@@ -170,3 +177,43 @@ class ApiClient:
         files = {"file": (filename, data, content_type)}
         self.current_user = await self._request("POST", "/users/me/avatar", files=files)
         return self.current_user
+
+    # --- Clans ---
+    async def list_clans(self) -> list[ClanListItem]:
+        raw = await self.get("/clans")
+        return [ClanListItem.model_validate(item) for item in raw]
+
+    async def create_clan(self, name: str, description: str) -> ClanResponse:
+        payload = CreateClanRequest(name=name, description=description).model_dump(mode="json")
+        raw = await self.post("/clans", json=payload)
+        self.current_user = await self.refresh_me()
+        return ClanResponse.model_validate(raw)
+
+    async def get_clan(self, clan_id: int) -> ClanResponse:
+        raw = await self.get(f"/clans/{clan_id}")
+        return ClanResponse.model_validate(raw)
+
+    async def join_clan(self, clan_id: int) -> ClanResponse:
+        raw = await self.post(f"/clans/{clan_id}/join")
+        self.current_user = await self.refresh_me()
+        return ClanResponse.model_validate(raw)
+
+    async def leave_clan(self) -> None:
+        await self.post("/clans/leave")
+        if self.current_user is not None:
+            self.current_user["clan_id"] = None
+
+    async def update_clan(self, clan_id: int, name: str | None = None, description: str | None = None) -> ClanResponse:
+        payload = UpdateClanRequest(name=name, description=description).model_dump(mode="json", exclude_none=True)
+        raw = await self.patch(f"/clans/{clan_id}", json=payload)
+        return ClanResponse.model_validate(raw)
+
+    async def transfer_clan_ownership(self, clan_id: int, nickname: str) -> ClanResponse:
+        payload = TransferOwnershipRequest(nickname=nickname).model_dump(mode="json")
+        raw = await self.post(f"/clans/{clan_id}/transfer", json=payload)
+        return ClanResponse.model_validate(raw)
+
+    async def disband_clan(self, clan_id: int) -> None:
+        await self._request("DELETE", f"/clans/{clan_id}")
+        if self.current_user is not None:
+            self.current_user["clan_id"] = None

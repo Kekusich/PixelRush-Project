@@ -14,6 +14,9 @@ from client.views.match_result import MatchResultView
 from client.views.minigames import MinigamesView
 from client.views.profile import ProfileView
 from client.views.profile_edit import EditProfileView
+from client.views.clans import ClansView
+from client.views.clan import ClanView
+from client.views.create_clan import CreateClanView
 
 
 @ft.component
@@ -49,6 +52,9 @@ ROUTES = [
     ft.Route(path="/minigames/lobby/:lobby_id", component=guarded(LobbyRoomView, require_auth)),
     ft.Route(path="/minigames/match/corridor/:match_id", component=guarded(MatchCorridorView, require_auth)),
     ft.Route(path="/minigames/match/result", component=guarded(MatchResultView, require_match_result)),
+    ft.Route(path="/clans", component=guarded(ClansView, require_auth)),
+    ft.Route(path="/clans/create", component=guarded(CreateClanView, require_auth)),
+    ft.Route(path="/clan/:clan_id", component=guarded(ClanView, require_auth)),
 ]
 
 

@@ -13,6 +13,8 @@ COLOR_SUCCESS = "#2B9931"
 COLOR_CANVAS_BG = "#E2E5E9"
 COLOR_CANVAS_BORDER = "#4A2535"
 
+CLAN_HOVER = "#FFDFBD"
+
 PAGE_GRADIENT = ft.LinearGradient(
     begin=ft.Alignment.TOP_LEFT,
     end=ft.Alignment.BOTTOM_RIGHT,
@@ -309,4 +311,107 @@ def styled_dropdown(
             border_radius=8,
         ),
         content_padding=ft.Padding.symmetric(horizontal=12, vertical=6),
+    )
+
+def clan_button(
+    text: str,
+    on_click,
+    bgcolor: str = COLOR_DARK,
+    padding: ft.Padding | None = None,
+    disabled: bool = False,
+) -> ft.Container:
+    return ft.Container(
+        content=ft.Text(
+            text,
+            color=ft.Colors.WHITE,
+            weight=ft.FontWeight.W_600,
+            size=15,
+        ),
+        bgcolor=COLOR_LIGHT_DARK if disabled else bgcolor,
+        padding=padding or ft.Padding.symmetric(horizontal=20, vertical=12),
+        border_radius=8,
+        on_click=None if disabled else on_click,
+        disabled=disabled,
+        ink=True,
+    )
+
+def clan_page(route: str, controls: list[ft.Control]) -> ft.View:
+    return ft.View(
+        route=route,
+        padding=0,
+        bgcolor=ft.Colors.TRANSPARENT,
+        controls=[
+            ft.Container(
+                content=ft.Column(
+                    controls,
+                    horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                    expand=True,
+                    scroll=ft.ScrollMode.AUTO,
+                ),
+                gradient=PAGE_GRADIENT,
+                alignment=ft.Alignment.TOP_CENTER,
+                expand=True,
+                padding=ft.Padding.only(left=32, top=0, right=32, bottom=32),
+            )
+        ],
+    )
+
+def clan_card(content: ft.Control, max_width: int = 960, padding: ft.Padding | int = 28) -> ft.Container:
+    return ft.Container(
+        content=content,
+        bgcolor=COLOR_SURFACE,
+        border_radius=16,
+        padding=padding,
+        max_width=max_width,
+        shadow=ft.BoxShadow(
+            blur_radius=24,
+            color=ft.Colors.with_opacity(0.25, COLOR_DARK),
+            offset=ft.Offset(0, 8),
+        ),
+    )
+
+def clan_row_divider() -> ft.Divider:
+    return ft.Divider(
+        height=1,
+        thickness=1,
+        color=ft.Colors.with_opacity(0.15, COLOR_DARK),
+    )
+
+def clan_input(
+    label: str,
+    hint: str = "",
+    multiline: bool = False,
+    value: str = "",
+    on_change=None,
+    on_submit=None,
+    max_length: int | None = None,
+) -> ft.Column:
+    return ft.Column(
+        [
+            ft.Text(label, color=COLOR_DARK, weight=ft.FontWeight.W_500, size=16),
+            ft.TextField(
+                value=value,
+                hint_text=hint,
+                hint_style=ft.TextStyle(
+                    color=ft.Colors.with_opacity(0.6, COLOR_LIGHT_DARK)
+                ),
+                multiline=multiline,
+                min_lines=5 if multiline else 1,
+                max_lines=8 if multiline else 1,
+                max_length=max_length,
+                on_change=on_change,
+                on_submit=on_submit,
+                expand=True,
+                bgcolor=ft.Colors.WHITE,
+                border_width=1,
+                border_color=ft.Colors.TRANSPARENT,
+                focused_border_width=1,
+                focused_border_color=COLOR_DARK,
+                border_radius=8,
+                color=COLOR_DARK,
+                cursor_color=COLOR_DARK,
+                content_padding=ft.Padding.symmetric(horizontal=14, vertical=12),
+            ),
+        ],
+        spacing=8,
     )
