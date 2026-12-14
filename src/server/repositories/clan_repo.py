@@ -31,7 +31,7 @@ class ClanRepository:
         result = await self._session.execute(
             select(User)
             .where(User.clan_id == clan_id)
-            .order_by(User.level.desc(), User.id.asc())
+            .order_by(User.id.asc())
         )
         return list(result.scalars().all())
 
@@ -49,4 +49,4 @@ class ClanRepository:
 
     async def delete(self, clan: Clan) -> None:
         await self._session.delete(clan)
-        await self._session.flush()
+        await self._session.flush() 

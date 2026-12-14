@@ -38,7 +38,7 @@ class ClanService:
 
     async def _clan_response(self, clan: Clan) -> ClanResponse:
         members = await self._clans.get_members(clan.id)
-        members.sort(key=lambda m: (m.id != clan.owner_id, -m.level, m.id))
+        members.sort(key=lambda m: (m.id != clan.owner_id, m.id))
         owner = next((m for m in members if m.id == clan.owner_id), None)
         return ClanResponse(
             id=clan.id,
@@ -117,7 +117,10 @@ class ClanService:
         await self._session.flush()
 
         if clan.owner_id == user.id:
-            remaining = await self._clans.get_members(clan.id)
+            remaining = [
+                m for m in await self._clans.get_members(clan.id)
+                if m.id != user.id
+            ]
             if remaining:
                 clan.owner_id = remaining[0].id
                 await self._session.flush()
@@ -164,4 +167,4 @@ class ClanService:
 
         await self._clans.clear_members(clan.id)
         await self._clans.delete(clan)
-        await sessions.update_session_clan(token, None)
+        await sessions.update_session_clan(token, None) 
