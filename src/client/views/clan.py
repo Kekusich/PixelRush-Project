@@ -274,7 +274,6 @@ def ClanView():
                             clan_button(
                                 "Отмена",
                                 on_click=lambda e: set_editing(False),
-                                bgcolor=COLOR_LIGHT_DARK,
                                 padding=ft.Padding.symmetric(horizontal=24, vertical=12),
                             ),
                         ],
@@ -340,13 +339,11 @@ def ClanView():
                     clan_button(
                         "Передать владение",
                         on_click=lambda e: set_transfer_open(not transfer_open),
-                        bgcolor=COLOR_LIGHT_DARK,
                         padding=ft.Padding.symmetric(horizontal=20, vertical=12),
                     ),
                     clan_button(
                         "Распустить клан",
                         on_click=lambda e: set_disband_open(not disband_open),
-                        bgcolor=COLOR_LIGHT_DARK,
                         padding=ft.Padding.symmetric(horizontal=20, vertical=12),
                     ),
                 ],
@@ -381,13 +378,11 @@ def ClanView():
                                 clan_button(
                                     "Передать",
                                     on_click=handle_transfer,
-                                    disabled=transfer_target is None,
                                     padding=ft.Padding.symmetric(horizontal=24, vertical=10),
                                 ),
                                 clan_button(
                                     "Отмена",
                                     on_click=lambda e: (set_transfer_open(False), set_transfer_target(None)),
-                                    bgcolor=COLOR_LIGHT_DARK,
                                     padding=ft.Padding.symmetric(horizontal=24, vertical=10),
                                 ),
                             ],
@@ -415,7 +410,6 @@ def ClanView():
                         clan_button(
                             "Да, распустить",
                             on_click=handle_disband,
-                            bgcolor=COLOR_LIGHT_DARK,
                             padding=ft.Padding.symmetric(horizontal=20, vertical=10),
                         ),
                         clan_button(
