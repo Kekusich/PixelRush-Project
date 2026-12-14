@@ -9,10 +9,10 @@ from shared.enums.ws import WsChannel
 logger = logging.getLogger(__name__)
 
 BATCH_MIN_SIZE = 5
-BATCH_MIN_INTERVAL_SECONDS = 0.05
-BATCH_MAX_LATENCY_SECONDS = 0.1
+BATCH_MIN_INTERVAL_SECONDS = 0.1
+BATCH_MAX_LATENCY_SECONDS = 0.3
 BATCH_MAX_SIZE = 64
-FLUSH_TICK_SECONDS = 0.02
+FLUSH_TICK_SECONDS = 0.05
 
 
 class PixelBatcher:

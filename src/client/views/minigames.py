@@ -61,25 +61,23 @@ def MinigamesView():
                 set_loading(False)
 
     def sync_effect():
-        cancelled = False
+        if page.route != "/minigames":
+            return None
+
+        flag = {"cancelled": False}
 
         async def poll_loop():
             await load_lobbies(selected_mode, selected_format, silent=False)
-            while not cancelled:
+            while not flag["cancelled"] and page.route == "/minigames":
                 await asyncio.sleep(3)
-                if cancelled:
+                if flag["cancelled"] or page.route != "/minigames":
                     break
                 await load_lobbies(selected_mode, selected_format, silent=True)
 
         page.run_task(poll_loop)
+        return lambda: flag.__setitem__("cancelled", True)
 
-        def cleanup():
-            nonlocal cancelled
-            cancelled = True
-
-        return cleanup
-
-    ft.use_effect(sync_effect, [selected_mode, selected_format])
+    ft.use_effect(sync_effect, [page.route, selected_mode, selected_format])
 
     def on_mode_change(e: ft.ControlEvent):
         val = e.control.value
@@ -195,19 +193,28 @@ def MinigamesView():
     )
 
     if loading:
-        list_body = ft.Container(
-            padding=32,
+        inner_body = ft.Container(
             alignment=ft.Alignment.CENTER,
+            expand=True,
             content=ft.ProgressRing(color=COLOR_DARK),
         )
     elif row_controls:
-        list_body = ft.Column(spacing=0, controls=row_controls)
+        inner_body = ft.Column(
+            spacing=0,
+            scroll=ft.ScrollMode.AUTO,
+            controls=row_controls,
+        )
     else:
-        list_body = ft.Container(
-            padding=32,
+        inner_body = ft.Container(
             alignment=ft.Alignment.CENTER,
+            expand=True,
             content=ft.Text("Активных лобби пока нет", size=15, color=COLOR_LIGHT_DARK),
         )
+
+    list_body = ft.Container(
+        height=440,
+        content=inner_body,
+    )
 
     top_bar = ft.Container(
         content=header(
@@ -227,7 +234,6 @@ def MinigamesView():
                 gradient=PAGE_GRADIENT,
                 expand=True,
                 content=ft.Column(
-                    scroll=ft.ScrollMode.AUTO,
                     horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                     controls=[
                         ft.Row([top_bar], alignment=ft.MainAxisAlignment.CENTER),

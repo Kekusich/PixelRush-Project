@@ -1,5 +1,6 @@
 import json
 import uuid
+import time
 
 from server.core.redis import get_redis
 from server.exceptions.lobby import (
@@ -16,6 +17,7 @@ from shared.schemas.lobby import (
     LobbyStateResponse,
 )
 from server.settings import settings
+from server.exceptions.match import LobbyNotReadyError
 
 CLASH_PREFIX = "lobby_clash:"
 CORRIDOR_PREFIX = "lobby_corridor:"
@@ -26,6 +28,8 @@ MAX_PLAYERS_BY_FORMAT: dict[LobbyFormat, int] = {
     LobbyFormat.DUEL: 2,
     LobbyFormat.FFA: 4,
 }
+
+COUNTDOWN_SECONDS = 5
 
 
 def _max_players(fmt: LobbyFormat) -> int:
@@ -77,6 +81,7 @@ class LobbyService:
                 current_players=current_players,
                 teams=teams,
                 unassigned=unassigned,
+                countdown_ends_at=data.get("countdown_ends_at")
             )
 
         players = [LobbyPlayer(**p) for p in data.get("players", [])]
@@ -89,6 +94,7 @@ class LobbyService:
             max_players=max_players,
             current_players=len(players),
             players=players,
+            countdown_ends_at=data.get("countdown_ends_at")
         )
 
     async def _save_or_cleanup(self, key: str, data: dict) -> LobbyStateResponse | None:
@@ -166,6 +172,9 @@ class LobbyService:
         key = _lobby_key(payload.mode, lobby_uid)
         await redis.set(key, json.dumps(data), ex=settings.LOBBY_TTL_SECONDS)
         return self._to_state_response(lobby_uid, data)
+
+    async def delete_lobby(self, mode: LobbyMode, lobby_id: str) -> None:
+        await get_redis().delete(_lobby_key(mode, lobby_id))
 
     async def list_lobbies(self, mode: LobbyMode | None = None, fmt: LobbyFormat | None = None) -> list[LobbyListItem]:
         redis = get_redis()
@@ -256,6 +265,8 @@ class LobbyService:
             return None
 
         self._detach_player(data, target_user_id)
+        data["status"] = LobbyStatus.WAITING.value
+        data["countdown_ends_at"] = None
         return await self._save_or_cleanup(key, data)
 
     async def kick_player(
@@ -266,5 +277,34 @@ class LobbyService:
             raise LobbyForbiddenError
         return await self.remove_player(lobby_id, target_user_id)
 
+    async def start_countdown(self, lobby_id: str, requester_id: int) -> LobbyStateResponse:
+        key, data = await self._find_raw_lobby(lobby_id)
+        if data["creator_id"] != requester_id:
+            raise LobbyForbiddenError
+        if data["status"] == LobbyStatus.COUNTDOWN.value:
+            return self._to_state_response(lobby_id, data)
+
+        fmt = LobbyFormat(data["format"])
+        players = self._all_players(data)
+        if len(players) != _max_players(fmt):
+            raise LobbyNotReadyError(reason=f"Для старта нужно {_max_players(fmt)} участников")
+
+        if data["mode"] == LobbyMode.CLASH.value:
+            if data.get("unassigned"):
+                raise LobbyNotReadyError(reason="Не все игроки выбрали команду")
+
+        data["status"] = LobbyStatus.COUNTDOWN.value
+        data["countdown_ends_at"] = time.time() + COUNTDOWN_SECONDS
+        await get_redis().set(key, json.dumps(data), ex=settings.LOBBY_TTL_SECONDS)
+        return self._to_state_response(lobby_id, data)
+
+    async def cancel_countdown(self, lobby_id: str, requester_id: int | None = None) -> LobbyStateResponse:
+        key, data = await self._find_raw_lobby(lobby_id)
+        if requester_id is not None and data["creator_id"] != requester_id:
+            raise LobbyForbiddenError
+        data["status"] = LobbyStatus.WAITING.value
+        data["countdown_ends_at"] = None
+        await get_redis().set(key, json.dumps(data), ex=settings.LOBBY_TTL_SECONDS)
+        return self._to_state_response(lobby_id, data)
 
 lobby_service = LobbyService()

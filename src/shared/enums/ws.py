@@ -24,6 +24,11 @@ class WsErrorCode(StrEnum):
     TEAM_FULL = "team_full"
     FORBIDDEN = "forbidden"
     INVALID_ACTION = "invalid_action"
+    MATCH_NOT_FOUND = "match_not_found"
+    NOT_YOUR_TURN = "not_your_turn"
+    INVALID_MOVE = "invalid_move"
+    NO_WALLS_LEFT = "no_walls_left"
+    LOBBY_NOT_READY = "lobby_not_ready"
 
 class WsConnectionState(StrEnum):
     CONNECTING = "connecting"
