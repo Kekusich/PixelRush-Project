@@ -1,18 +1,22 @@
+import flet as ft
+
 from client.api_client import ApiClient
 from client.context import ApiContext, get_api
+from client.guards import guarded, guest_only, require_auth, require_match_result
 from client.styles import COLOR_DARK, page_wrapper, primary_button, setup_page_theme
 from client.views.auth import ForgotPasswordView, LoginView, RegisterView
 from client.views.canvas import CanvasView
-from client.views.home import HomeView
-from client.views.profile_edit import EditProfileView
-from client.views.profile import ProfileView
 from client.views.create_lobby import CreateLobbyView
+from client.views.home import HomeView
 from client.views.lobby_room import LobbyRoomView
+from client.views.match_corridor import MatchCorridorView
+from client.views.match_result import MatchResultView
 from client.views.minigames import MinigamesView
+from client.views.profile import ProfileView
+from client.views.profile_edit import EditProfileView
 from client.views.clans import ClansView
 from client.views.clan import ClanView
 from client.views.create_clan import CreateClanView
-import flet as ft
 
 
 @ft.component
@@ -35,75 +39,22 @@ def NotFoundView():
     )
 
 
-def protected(view_component):
-    @ft.component
-    def GuardedView():
-        page = ft.context.page
-        api = get_api()
-
-        def redirect_if_guest():
-            if not api.token:
-                page.navigate("/auth/login")
-
-        ft.use_effect(redirect_if_guest, [api.token])
-
-        if not api.token:
-            return ft.View(padding=0, controls=[])
-
-        return view_component()
-
-    return GuardedView
-
-
-def guest_only(view_component):
-    @ft.component
-    def GuestView():
-        page = ft.context.page
-        api = get_api()
-
-        def redirect_if_authed():
-            if api.token:
-                page.navigate("/")
-
-        ft.use_effect(redirect_if_authed, [api.token])
-
-        if api.token:
-            return ft.View(padding=0, controls=[])
-
-        return view_component()
-
-    return GuestView
-
-
-ProtectedHomeView = protected(HomeView)
-ProtectedCanvasView = protected(CanvasView)
-ProtectedProfileView = protected(ProfileView)
-ProtectedEditProfileView = protected(EditProfileView)
-ProtectedMinigamesView = protected(MinigamesView)
-ProtectedCreateLobbyView = protected(CreateLobbyView)
-ProtectedLobbyRoomView = protected(LobbyRoomView)
-ProtectedClansView = protected(ClansView)
-ProtectedClanView = protected(ClanView)
-ProtectedCreateClanView = protected(CreateClanView)
-
-GuestLoginView = guest_only(LoginView)
-GuestRegisterView = guest_only(RegisterView)
-GuestForgotPasswordView = guest_only(ForgotPasswordView)
-
 ROUTES = [
-    ft.Route(index=True, component=ProtectedHomeView),
-    ft.Route(path="/auth/login", component=GuestLoginView),
-    ft.Route(path="/auth/register", component=GuestRegisterView),
-    ft.Route(path="/auth/forgot", component=GuestForgotPasswordView),
-    ft.Route(path="/canvas", component=ProtectedCanvasView),
-    ft.Route(path="/profile", component=ProtectedProfileView),
-    ft.Route(path="/profile/edit", component=ProtectedEditProfileView),
-    ft.Route(path="/minigames", component=ProtectedMinigamesView),
-    ft.Route(path="/minigames/create", component=ProtectedCreateLobbyView),
-    ft.Route(path="/minigames/lobby/:lobby_id", component=ProtectedLobbyRoomView),
-    ft.Route(path="/clans", component=ProtectedClansView),
-    ft.Route(path="/clans/create", component=ProtectedCreateClanView),
-    ft.Route(path="/clan/:clan_id", component=ProtectedClanView),
+    ft.Route(index=True, component=guarded(HomeView, require_auth)),
+    ft.Route(path="/auth/login", component=guarded(LoginView, guest_only)),
+    ft.Route(path="/auth/register", component=guarded(RegisterView, guest_only)),
+    ft.Route(path="/auth/forgot", component=guarded(ForgotPasswordView, guest_only)),
+    ft.Route(path="/canvas", component=guarded(CanvasView, require_auth)),
+    ft.Route(path="/profile", component=guarded(ProfileView, require_auth)),
+    ft.Route(path="/profile/edit", component=guarded(EditProfileView, require_auth)),
+    ft.Route(path="/minigames", component=guarded(MinigamesView, require_auth)),
+    ft.Route(path="/minigames/create", component=guarded(CreateLobbyView, require_auth)),
+    ft.Route(path="/minigames/lobby/:lobby_id", component=guarded(LobbyRoomView, require_auth)),
+    ft.Route(path="/minigames/match/corridor/:match_id", component=guarded(MatchCorridorView, require_auth)),
+    ft.Route(path="/minigames/match/result", component=guarded(MatchResultView, require_match_result)),
+    ft.Route(path="/clans", component=guarded(ClansView, require_auth)),
+    ft.Route(path="/clans/create", component=guarded(CreateClanView, require_auth)),
+    ft.Route(path="/clan/:clan_id", component=guarded(ClanView, require_auth)),
 ]
 
 
@@ -134,10 +85,12 @@ def main(page: ft.Page):
     setup_page_theme(page)
 
     prefs = ft.SharedPreferences()
+    page.services.append(prefs)
     api = ApiClient(prefs)
 
     async def handle_disconnect(e):
         await api.close()
+
     page.on_disconnect = handle_disconnect
 
     page.render_views(lambda: ApiContext(api, Root))
