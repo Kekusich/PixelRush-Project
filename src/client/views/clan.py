@@ -509,7 +509,7 @@ def ClanView():
             content_column.extend(members_section)
         if owner_panel is not None:
             content_column.append(owner_panel)
-        if not editing and not is_owner:
+        if not editing:
             content_column.append(
                 ft.Container(
                     content=clan_button(
