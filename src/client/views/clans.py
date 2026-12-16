@@ -3,7 +3,6 @@ import flet as ft
 from client.api_client import humanize_error
 from client.context import get_api
 from client.styles import (
-    CLAN_HOVER,
     COLOR_DARK,
     COLOR_LIGHT_DARK,
     COLOR_SURFACE,
@@ -19,40 +18,15 @@ from client.styles import (
 
 @ft.component
 def ClanRow(clan, my_clan_id: int | None, page, on_error):
-    api = get_api()
-    hovered, set_hovered = ft.use_state(False)
-    joining, set_joining = ft.use_state(False)
-
     async def go_clan(e=None):
         page.navigate(f"/clan/{clan.id}")
 
-    async def handle_join(e=None):
-        if joining:
-            return
-        set_joining(True)
-        try:
-            await api.join_clan(clan.id)
-            await go_clan()
-        except Exception as exc:
-            on_error(humanize_error(exc))
-            set_joining(False)
-
-    def handle_hover(e):
-        set_hovered(e.data in (True, "true"))
-
     is_my_clan = my_clan_id is not None and my_clan_id == clan.id
-    if is_my_clan:
-        action = clan_button(
-            "Вы участник",
-            on_click=go_clan,
-            padding=ft.Padding.symmetric(horizontal=18, vertical=10),
-        )
-    else:
-        action = clan_button(
-            "Вступить",
-            on_click=handle_join,
-            padding=ft.Padding.symmetric(horizontal=18, vertical=10),
-        )
+    action = clan_button(
+        "Вы участник" if is_my_clan else "Посмотреть",
+        on_click=go_clan,
+        padding=ft.Padding.symmetric(horizontal=18, vertical=10),
+    )
 
     return ft.Container(
         content=ft.Row(
@@ -80,8 +54,7 @@ def ClanRow(clan, my_clan_id: int | None, page, on_error):
             spacing=20,
         ),
         padding=ft.Padding.symmetric(horizontal=24, vertical=18),
-        bgcolor=CLAN_HOVER if hovered else COLOR_SURFACE,
-        on_hover=handle_hover,
+        bgcolor=COLOR_SURFACE,
     )
 
 
@@ -92,12 +65,6 @@ def ClansView():
 
     clans, set_clans = ft.use_state(None)
     error_text, set_error_text = ft.use_state(None)
-
-    def check_auth():
-        if not api.token:
-            page.navigate("/auth/login")
-
-    ft.use_effect(check_auth, [api.token])
 
     async def load_clans():
         try:
@@ -191,4 +158,4 @@ def ClansView():
                 max_width=960,
             ),
         ],
-    ) 
+    )
