@@ -16,8 +16,8 @@ from client.styles import (
     nav_button,
 )
 
-CLAN_NAME_MAX_LENGTH = 15
-CLAN_DESCRIPTION_MAX_LENGTH = 400
+CLAN_NAME_MAX_LENGTH = 40
+CLAN_DESCRIPTION_MAX_LENGTH = 512
 
 
 def _member_row(member) -> ft.Container:
@@ -295,11 +295,9 @@ def ClanView():
                         color=COLOR_DARK,
                     ),
                     ft.Text(
-                        clan.description[:CLAN_DESCRIPTION_MAX_LENGTH],
+                        clan.description,
                         size=16,
                         color=COLOR_LIGHT_DARK,
-                        max_lines=5,
-                        overflow=ft.TextOverflow.ELLIPSIS,
                     ),
                 ],
                 spacing=8,

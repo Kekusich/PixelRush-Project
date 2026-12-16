@@ -15,8 +15,8 @@ from client.styles import (
     text_button,
 )
 
-CLAN_NAME_MAX_LENGTH = 15
-CLAN_DESCRIPTION_MAX_LENGTH = 400
+CLAN_NAME_MAX_LENGTH = 40
+CLAN_DESCRIPTION_MAX_LENGTH = 512
 
 
 @ft.component

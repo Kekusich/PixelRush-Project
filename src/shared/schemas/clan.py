@@ -33,13 +33,13 @@ class ClanListItem(BaseSchema):
 
 
 class CreateClanRequest(BaseSchema):
-    name: str = Field(min_length=1, max_length=15)
-    description: str = Field(min_length=1, max_length=400)
+    name: str = Field(min_length=1, max_length=40)
+    description: str = Field(min_length=1, max_length=512)
 
 
 class UpdateClanRequest(BaseSchema):
-    name: str | None = Field(default=None, min_length=1, max_length=15)
-    description: str | None = Field(default=None, min_length=1, max_length=400)
+    name: str | None = Field(default=None, min_length=1, max_length=40)
+    description: str | None = Field(default=None, min_length=1, max_length=512)
 
 
 class TransferOwnershipRequest(BaseSchema):
