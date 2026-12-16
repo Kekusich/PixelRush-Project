@@ -386,6 +386,17 @@ def clan_input(
     on_submit=None,
     max_length: int | None = None,
 ) -> ft.Column:
+    def handle_change(e):
+        if multiline:
+            value = "\n".join(
+                (e.control.value or "").split("\n")[:5]
+            )
+            if value != e.control.value:
+                e.control.value = value
+                e.control.update()
+        if on_change is not None:
+            on_change(e)
+
     return ft.Column(
         [
             ft.Text(label, color=COLOR_DARK, weight=ft.FontWeight.W_500, size=16),
@@ -397,9 +408,9 @@ def clan_input(
                 ),
                 multiline=multiline,
                 min_lines=5 if multiline else 1,
-                max_lines=8 if multiline else 1,
+                max_lines=5 if multiline else 1,
                 max_length=max_length,
-                on_change=on_change,
+                on_change=handle_change,
                 on_submit=on_submit,
                 expand=True,
                 bgcolor=ft.Colors.WHITE,

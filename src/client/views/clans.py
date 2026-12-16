@@ -68,12 +68,7 @@ def ClanRow(clan, my_clan_id: int | None, page, on_error):
                     on_click=go_clan,
                     ink=True,
                 ),
-                ft.Text(
-                    clan.description,
-                    size=15,
-                    color=COLOR_LIGHT_DARK,
-                    expand=True,
-                ),
+                ft.Container(expand=True),
                 ft.Text(
                     f"{clan.current_members}/{clan.max_members} человек(а)",
                     size=15,
