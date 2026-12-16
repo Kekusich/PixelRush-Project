@@ -363,6 +363,7 @@ def ClanView():
         content_column = [
             clan_header,
             *([message_banner(error_text)] if error_text else []),
+            *([] if editing else [*members_section]),
             *(
                 []
                 if editing
@@ -373,10 +374,9 @@ def ClanView():
                             on_click=handle_join,
                             padding=ft.Padding.symmetric(horizontal=28, vertical=14),
                         ),
-                        alignment=ft.Alignment.CENTER,
+                        alignment=ft.Alignment.CENTER_RIGHT,
                         padding=ft.Padding.only(top=24),
                     ),
-                    *members_section,
                 ]
             ),
         ]
