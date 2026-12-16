@@ -88,9 +88,6 @@ def ClanView():
 
     ft.use_effect(lambda: load_clan(), [route_clan_id])
 
-    async def go_home(e=None):
-        page.navigate("/")
-
     async def go_profile(e=None):
         page.navigate("/profile")
 
@@ -192,7 +189,6 @@ def ClanView():
 
     async def start_edit(e=None):
         set_edit_name(clan.name)
-        # фильтры ввода на программные значения не действуют — обрезаем сами
         set_edit_description(
             "\n".join((clan.description or "").split("\n")[:DESCRIPTION_MAX_LINES])
         )
@@ -367,45 +363,50 @@ def ClanView():
         content_column = [
             clan_header,
             *([message_banner(error_text)] if error_text else []),
-            ft.Container(
-                content=clan_button(
-                    "Вступить",
-                    on_click=handle_join,
-                    padding=ft.Padding.symmetric(horizontal=28, vertical=14),
-                ),
-                alignment=ft.Alignment.CENTER,
-                padding=ft.Padding.only(top=24),
+            *(
+                []
+                if editing
+                else [
+                    ft.Container(
+                        content=clan_button(
+                            "Вступить",
+                            on_click=handle_join,
+                            padding=ft.Padding.symmetric(horizontal=28, vertical=14),
+                        ),
+                        alignment=ft.Alignment.CENTER,
+                        padding=ft.Padding.only(top=24),
+                    ),
+                    *members_section,
+                ]
             ),
-            *members_section,
         ]
     else:
         owner_panel = None
-        if is_owner:
+        if is_owner and not editing:
+            solo_clan = not members_except_owner
+            manage_buttons = [
+                clan_button(
+                    "Редактировать информацию",
+                    on_click=start_edit,
+                    padding=ft.Padding.symmetric(horizontal=20, vertical=12),
+                ),
+            ]
+            if not solo_clan:
+                manage_buttons += [
+                    clan_button(
+                        "Передать владение",
+                        on_click=lambda e: set_transfer_open(not transfer_open),
+                        padding=ft.Padding.symmetric(horizontal=20, vertical=12),
+                    ),
+                    clan_button(
+                        "Распустить клан",
+                        on_click=lambda e: set_disband_open(not disband_open),
+                        padding=ft.Padding.symmetric(horizontal=20, vertical=12),
+                    ),
+                ]
             controls_rows = [
                 ft.Row(
-                    [
-                        clan_button(
-                            "Редактировать информацию",
-                            on_click=start_edit,
-                            padding=ft.Padding.symmetric(horizontal=20, vertical=12),
-                        ),
-                        *(
-                            [
-                                clan_button(
-                                    "Передать владение",
-                                    on_click=lambda e: set_transfer_open(not transfer_open),
-                                    padding=ft.Padding.symmetric(horizontal=20, vertical=12),
-                                ),
-                            ]
-                            if members_except_owner
-                            else []
-                        ),
-                        clan_button(
-                            "Распустить клан",
-                            on_click=lambda e: set_disband_open(not disband_open),
-                            padding=ft.Padding.symmetric(horizontal=20, vertical=12),
-                        ),
-                    ],
+                    manage_buttons,
                     spacing=16,
                     wrap=True,
                 ),
@@ -501,26 +502,27 @@ def ClanView():
                 spacing=0,
             )
 
-        content_column = [
-            clan_header,
-            *([message_banner(error_text)] if error_text else []),
-            *members_section,
-        ]
+        content_column = [clan_header]
+        if error_text:
+            content_column.append(message_banner(error_text))
+        if not editing:
+            content_column.extend(members_section)
         if owner_panel is not None:
             content_column.append(owner_panel)
-        content_column.append(
-            ft.Container(
-                content=clan_button(
-                    "Выйти из клана",
-                    on_click=handle_leave,
-                    padding=ft.Padding.symmetric(
-                        horizontal=28,
-                        vertical=12,
+        if not editing and not is_owner:
+            content_column.append(
+                ft.Container(
+                    content=clan_button(
+                        "Выйти из клана",
+                        on_click=handle_leave,
+                        padding=ft.Padding.symmetric(
+                            horizontal=28,
+                            vertical=12,
+                        ),
                     ),
-                ),
-                padding=ft.Padding.only(top=20),
+                    padding=ft.Padding.only(top=20),
+                )
             )
-        )
 
     return clan_page(
         f"/clan/{clan.id}",
