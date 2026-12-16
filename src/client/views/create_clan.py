@@ -18,6 +18,8 @@ from client.styles import (
 CLAN_NAME_MAX_LENGTH = 15
 CLAN_DESCRIPTION_MAX_LENGTH = 400
 
+DESCRIPTION_MAX_LINES = 10
+
 
 @ft.component
 def CreateClanView():
@@ -79,6 +81,16 @@ def CreateClanView():
             set_error(humanize_error(exc))
             set_creating(False)
 
+    def on_description_change(e):
+        value = e.control.value or ""
+        new_value = "\n".join(value.split("\n")[:DESCRIPTION_MAX_LINES])
+        set_clan_description(new_value)
+        if new_value != value:
+            if hasattr(e.control, "_frozen"):
+                del e.control._frozen
+            e.control.value = new_value
+            e.control.update()
+
     topbar = ft.Container(
         content=header(
             title="PixelRush",
@@ -108,7 +120,7 @@ def CreateClanView():
                     multiline=True,
                     value=clan_description,
                     max_length=CLAN_DESCRIPTION_MAX_LENGTH,
-                    on_change=lambda e: set_clan_description(e.control.value),
+                    on_change=on_description_change,
                 ),
                 message_banner(error_text) if error_text else ft.Container(),
                 ft.Container(height=4),
@@ -151,4 +163,4 @@ def CreateClanView():
                 max_width=560,
             ),
         ],
-    ) 
+    )

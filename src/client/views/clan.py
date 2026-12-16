@@ -253,15 +253,10 @@ def ClanView():
         return ft.dropdown.Option(nickname)
 
     def on_description_change(e):
-        # input_filter во Flet 1.1.x (веб) не блокирует переносы строк,
-        # поэтому лимит строк делаем обрезкой в обработчике
         value = e.control.value or ""
         new_value = "\n".join(value.split("\n")[:DESCRIPTION_MAX_LINES])
         set_edit_description(new_value)
         if new_value != value:
-            # сразу возвращаем в поле обрезанное значение, чтобы текст на экране
-            # не разошёлся со стейтом. Контролы, отрендеренные компонентом,
-            # заморожены — снимаем метку (как сам flet делает в use_dialog)
             if hasattr(e.control, "_frozen"):
                 del e.control._frozen
             e.control.value = new_value
@@ -342,6 +337,32 @@ def ClanView():
             ),
         )
 
+    member_list = clan_card(
+        ft.Column(
+            [
+                row
+                for i, member in enumerate(clan.members)
+                for row in ([clan_row_divider()] if i > 0 else [])
+                + [_member_row(member)]
+            ],
+            spacing=0,
+        ),
+        max_width=960,
+    )
+
+    members_section = [
+        ft.Container(
+            content=ft.Text(
+                "Участники",
+                size=22,
+                weight=ft.FontWeight.W_800,
+                color=COLOR_DARK,
+            ),
+            padding=ft.Padding.only(top=20, bottom=12),
+        ),
+        member_list,
+    ]
+
     if not is_member:
         content_column = [
             clan_header,
@@ -355,21 +376,9 @@ def ClanView():
                 alignment=ft.Alignment.CENTER,
                 padding=ft.Padding.only(top=24),
             ),
+            *members_section,
         ]
     else:
-        member_list = clan_card(
-            ft.Column(
-                [
-                    row
-                    for i, member in enumerate(clan.members)
-                    for row in ([clan_row_divider()] if i > 0 else [])
-                    + [_member_row(member)]
-                ],
-                spacing=0,
-            ),
-            max_width=960,
-        )
-
         owner_panel = None
         if is_owner:
             controls_rows = [
@@ -380,10 +389,16 @@ def ClanView():
                             on_click=start_edit,
                             padding=ft.Padding.symmetric(horizontal=20, vertical=12),
                         ),
-                        clan_button(
-                            "Передать владение",
-                            on_click=lambda e: set_transfer_open(not transfer_open),
-                            padding=ft.Padding.symmetric(horizontal=20, vertical=12),
+                        *(
+                            [
+                                clan_button(
+                                    "Передать владение",
+                                    on_click=lambda e: set_transfer_open(not transfer_open),
+                                    padding=ft.Padding.symmetric(horizontal=20, vertical=12),
+                                ),
+                            ]
+                            if members_except_owner
+                            else []
                         ),
                         clan_button(
                             "Распустить клан",
@@ -489,16 +504,7 @@ def ClanView():
         content_column = [
             clan_header,
             *([message_banner(error_text)] if error_text else []),
-            ft.Container(
-                content=ft.Text(
-                    "Участники",
-                    size=22,
-                    weight=ft.FontWeight.W_800,
-                    color=COLOR_DARK,
-                ),
-                padding=ft.Padding.only(top=20, bottom=12),
-            ),
-            member_list,
+            *members_section,
         ]
         if owner_panel is not None:
             content_column.append(owner_panel)
