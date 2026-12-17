@@ -25,7 +25,7 @@ async def test_i01_registration():
 @pytest.mark.requirements('1.2')
 async def test_i02_duplicate_email():
     """Сценарий I2 из плана интеграционных тестов."""
-    email = f'dup{h.uuid.uuid4().hex}@example.com'
+    email = 'duplicate@example.com'
     await h.user(email)
     n, sessions = (await h.DB.fetchval('SELECT count(*) FROM users'), await h.R.keys('session:*'))
     c = h.ApiClient()

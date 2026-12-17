@@ -11,7 +11,7 @@ pytestmark = [pytest.mark.integration, pytest.mark.asyncio(loop_scope="session")
 async def test_i06_nickname():
     """Сценарий I6 из плана интеграционных тестов."""
     u = await h.user()
-    nick = 'Pixel' + h.uuid.uuid4().hex[:10]
+    nick = 'PixelTest'
     await h.req('PATCH', '/users/me', u, json={'nickname': nick})
     h.check((await h.req('GET', '/users/me', u))['nickname'] == nick, 'Неверное имя в профиле')
     h.check((await h.req('GET', '/auth/me', u))['nickname'] == nick, 'Неверное имя в сеансе')
