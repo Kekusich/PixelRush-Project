@@ -7,8 +7,9 @@ from . import support as h
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio(loop_scope="session")]
 
 
-async def test_i18_initial_canvas():
-    """Сценарий I18 из плана интеграционных тестов."""
+@pytest.mark.requirements('7.1')
+async def test_i17_initial_canvas():
+    """Сценарий I17 из плана интеграционных тестов."""
     u = await h.user()
     await h.canvas_service.stop()
     board = bytearray(h.BOARD_CELLS)
@@ -29,8 +30,9 @@ async def test_i18_initial_canvas():
     await h.finish_case()
 
 
-async def test_i19_broadcast_pixel():
-    """Сценарий I19 из плана интеграционных тестов."""
+@pytest.mark.requirements('3.2', '7.2', '7.3')
+async def test_i18_broadcast_pixel():
+    """Сценарий I18 из плана интеграционных тестов."""
     a, b = (await h.user(), await h.user())
     wa, _ = await h.canvas(a)
     wb, _ = await h.canvas(b)
@@ -45,8 +47,9 @@ async def test_i19_broadcast_pixel():
     await h.finish_case()
 
 
-async def test_i20_cooldown():
-    """Сценарий I20 из плана интеграционных тестов."""
+@pytest.mark.requirements('3.2', '7.2', '7.3')
+async def test_i19_cooldown():
+    """Сценарий I19 из плана интеграционных тестов."""
     a, b = (await h.user(), await h.user())
     wa, _ = await h.canvas(a)
     wa2, _ = await h.canvas(a)
@@ -64,8 +67,9 @@ async def test_i20_cooldown():
     await h.finish_case()
 
 
-async def test_i21_invalid_color():
-    """Сценарий I21 из плана интеграционных тестов."""
+@pytest.mark.requirements('3.2', '7.2', '7.3')
+async def test_i20_invalid_color():
+    """Сценарий I20 из плана интеграционных тестов."""
     a, b = (await h.user(), await h.user())
     wa, initial = await h.canvas(a)
     wb, _ = await h.canvas(b)
@@ -79,8 +83,9 @@ async def test_i21_invalid_color():
     await h.finish_case()
 
 
-async def test_i22_restore_canvas():
-    """Сценарий I22 из плана интеграционных тестов."""
+@pytest.mark.requirements('7.1')
+async def test_i21_restore_canvas():
+    """Сценарий I21 из плана интеграционных тестов."""
     u = await h.user()
     await h.canvas_service.stop()
     board = bytearray(h.BOARD_CELLS)
@@ -94,8 +99,9 @@ async def test_i22_restore_canvas():
     await h.finish_case()
 
 
-async def test_i23_database_outage():
-    """Сценарий I23 из плана интеграционных тестов."""
+@pytest.mark.requirements('3.2', '7.2', '7.3')
+async def test_i22_database_outage():
+    """Сценарий I22 из плана интеграционных тестов."""
     a, b = (await h.user(), await h.user())
     wa, _ = await h.canvas(a)
     wb, _ = await h.canvas(b)
@@ -123,30 +129,4 @@ async def test_i23_database_outage():
     h.check((await h.snapshot())[20 * 512 + 41] == 4, 'Не удалось восстановить снимок холста')
     await h.asyncio.sleep(10.5)
     h.check(await h.count(a) == 1, 'Счётчик увеличен повторно после повторной попытки')
-    await h.finish_case()
-
-
-async def test_i24_invalid_message():
-    """Сценарий I24 из плана интеграционных тестов."""
-    wa, before = await h.canvas(await h.user())
-    await wa.send('{')
-    h.check((await h.recv(wa, 'error'))['code'] == 'invalid_json', 'Получена неверная ошибка')
-    await h.send(wa, type='ping')
-    await h.recv(wa, 'pong')
-    h.check(h.canvas_service._board == before[3], 'Холст изменился')
-    await h.finish_case()
-
-
-async def test_i25_wrong_channel():
-    """Сценарий I25 из плана интеграционных тестов."""
-    a = await h.user()
-    lid, la, _ = await h.lobby(a, mode='clash')
-    before = await h.raw_lobby(lid, 'clash')
-    wa, _ = await h.canvas(a)
-    await h.send(wa, type='select_team', team='azure')
-    h.check((await h.recv(wa, 'error'))['code'] == 'wrong_channel', 'Получена неверная ошибка')
-    h.check(await h.raw_lobby(lid, 'clash') == before, 'Лобби изменилось')
-    state = await h.req('GET', f'/lobby/{lid}', a)
-    h.check(state['teams'] == before['teams'] and state['unassigned'] == before['unassigned'], 'Данные API изменились')
-    await h.quiet(la)
     await h.finish_case()

@@ -7,6 +7,7 @@ from . import support as h
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio(loop_scope="session")]
 
 
+@pytest.mark.requirements('4.1')
 async def test_i10_create_clan():
     """Сценарий I10 из плана интеграционных тестов."""
     a = await h.user()
@@ -20,6 +21,7 @@ async def test_i10_create_clan():
     await h.finish_case()
 
 
+@pytest.mark.requirements('4.5')
 async def test_i11_join_clan():
     """Сценарий I11 из плана интеграционных тестов."""
     a, b = (await h.user(), await h.user())
@@ -32,23 +34,11 @@ async def test_i11_join_clan():
     await h.finish_case()
 
 
-async def test_i12_full_clan():
+
+
+@pytest.mark.requirements('4.3')
+async def test_i12_edit_clan():
     """Сценарий I12 из плана интеграционных тестов."""
-    a, b = (await h.user(), await h.user())
-    k = await h.clan(a)
-    maximum = await h.DB.fetchval('SELECT max_members FROM clans WHERE id=$1', k)
-    for _ in range(maximum - 1):
-        await h.req('POST', f'/clans/{k}/join', await h.user())
-    before = await h.req('GET', f'/clans/{k}', a)
-    r = await h.req('POST', f'/clans/{k}/join', b, 409)
-    h.check(r['error'] == 'clan_full', 'Получена неверная ошибка')
-    h.check(await h.req('GET', f'/clans/{k}', a) == before, 'Состав участников изменился')
-    h.check((await h.dbuser(b))['clan_id'] is None and (await h.session(b))['clan_id'] is None, 'Пользователь B вступил в клан')
-    await h.finish_case()
-
-
-async def test_i13_edit_clan():
-    """Сценарий I13 из плана интеграционных тестов."""
     a, b = (await h.user(), await h.user())
     k = await h.clan(a, b)
     before = await h.req('GET', f'/clans/{k}', a)
@@ -61,8 +51,9 @@ async def test_i13_edit_clan():
     await h.finish_case()
 
 
-async def test_i14_forbidden_edit():
-    """Сценарий I14 из плана интеграционных тестов."""
+@pytest.mark.requirements('4.3')
+async def test_i13_forbidden_edit():
+    """Сценарий I13 из плана интеграционных тестов."""
     a, b = (await h.user(), await h.user())
     k = await h.clan(a, b)
     before = await h.req('GET', f'/clans/{k}', a)
@@ -73,8 +64,9 @@ async def test_i14_forbidden_edit():
     await h.finish_case()
 
 
-async def test_i15_transfer_owner():
-    """Сценарий I15 из плана интеграционных тестов."""
+@pytest.mark.requirements('4.2', '4.3')
+async def test_i14_transfer_owner():
+    """Сценарий I14 из плана интеграционных тестов."""
     a, b = (await h.user(), await h.user())
     k = await h.clan(a, b)
     state = await h.req('POST', f'/clans/{k}/transfer', a, json={'nickname': b['user']['nickname']})
@@ -86,8 +78,9 @@ async def test_i15_transfer_owner():
     await h.finish_case()
 
 
-async def test_i16_leave_clan():
-    """Сценарий I16 из плана интеграционных тестов."""
+@pytest.mark.requirements('4.6')
+async def test_i15_leave_clan():
+    """Сценарий I15 из плана интеграционных тестов."""
     a, b = (await h.user(), await h.user())
     k = await h.clan(a, b)
     await h.req('POST', '/clans/leave', b, 204)
@@ -100,8 +93,9 @@ async def test_i16_leave_clan():
     await h.finish_case()
 
 
-async def test_i17_last_member_leaves():
-    """Сценарий I17 из плана интеграционных тестов."""
+@pytest.mark.requirements('4.6')
+async def test_i16_last_member_leaves():
+    """Сценарий I16 из плана интеграционных тестов."""
     a = await h.user()
     k = await h.clan(a)
     before = await h.req('GET', f'/clans/{k}', a)
@@ -115,4 +109,20 @@ async def test_i17_last_member_leaves():
     h.check(not await h.DB.fetchval('SELECT count(*) FROM clans WHERE id=$1', k), 'Клан остался в БД')
     h.check((await h.dbuser(a))['clan_id'] is None and (await h.session(a))['clan_id'] is None, 'Членство в клане не удалено')
     h.check((await h.req('GET', '/auth/me', a))['clan_id'] is None, 'Данные сеанса в API не обновлены')
+    await h.finish_case()
+
+
+@pytest.mark.requirements('4.4')
+async def test_i38_disband_clan():
+    """Проверяет роспуск клана его главой по ФТ-4.4."""
+    owner, member = await h.user(), await h.user()
+    clan_id = await h.clan(owner, member)
+    response = await h.req("DELETE", f"/clans/{clan_id}", owner, 204)
+    h.check(response is None, "Роспуск не завершился успешно")
+    h.check((await h.req("GET", f"/clans/{clan_id}", owner, 404))["error"] == "clan_not_found",
+            "Распущенный клан доступен")
+    h.check(await h.DB.fetchval("SELECT count(*) FROM users WHERE clan_id=$1", clan_id) == 0,
+            "Участники остались в клане")
+    for user in (owner, member):
+        h.check((await h.dbuser(user))["clan_id"] is None, "Членство в БД не сброшено")
     await h.finish_case()

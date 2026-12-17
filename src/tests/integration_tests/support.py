@@ -10,8 +10,16 @@ import subprocess
 import sys
 import time
 import uuid
-ROOT = Path(__file__).resolve().parents[3]
-OUT = ROOT / 'src' / 'tests' / 'integration_tests' / '.artifacts'
+TEST_DIR = Path(__file__).resolve().parent
+project_candidates = [
+    Path(os.environ.get('PIXELRUSH_PROJECT_ROOT', TEST_DIR)),
+    TEST_DIR.parent / 'pixel rush' / 'pixel-project',
+    *TEST_DIR.parents,
+]
+ROOT = next((path for path in project_candidates if (path / 'src/server/main.py').is_file()), None)
+if ROOT is None:
+    raise RuntimeError('Задайте PIXELRUSH_PROJECT_ROOT — путь к проекту с src/server/main.py')
+OUT = TEST_DIR / '.artifacts'
 OUT.mkdir(parents=True, exist_ok=True)
 os.environ.update({'POSTGRES_HOST': '127.0.0.1', 'POSTGRES_PORT': '15432', 'POSTGRES_DB': 'integration', 'POSTGRES_USER': 'integration', 'POSTGRES_PASSWORD': 'integration_only', 'REDIS_HOST': '127.0.0.1', 'REDIS_PORT': '16379', 'REDIS_PASSWORD': '', 'REDIS_DB': '0', 'DB_ENGINE_POOL_PRE_PING': 'true', 'DB_ENGINE_POOL_RECYCLE': '60', 'DB_ENGINE_POOL_SIZE': '5', 'DB_ENGINE_MAX_OVERFLOW': '5', 'DB_ENGINE_POOL_TIMEOUT': '5', 'API_SERVICE_PORT': '18000', 'API_BASE_URL': 'http://127.0.0.1:18000', 'WS_BASE_URL': 'ws://127.0.0.1:18000', 'UPLOADS_DIR': str(OUT / 'uploads'), 'DEBUG': 'false'})
 sys.path.insert(0, str(ROOT / 'src'))

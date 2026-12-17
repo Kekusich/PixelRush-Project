@@ -7,8 +7,9 @@ from . import support as h
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio(loop_scope="session")]
 
 
-async def test_i26_create_lobby():
-    """Сценарий I26 из плана интеграционных тестов."""
+@pytest.mark.requirements('5.1')
+async def test_i23_create_lobby():
+    """Сценарий I23 из плана интеграционных тестов."""
     a = await h.user()
     lid, wa, _ = await h.lobby(a)
     state = await h.req('GET', f'/lobby/{lid}', a)
@@ -20,8 +21,9 @@ async def test_i26_create_lobby():
     await h.finish_case()
 
 
-async def test_i27_join_lobby():
-    """Сценарий I27 из плана интеграционных тестов."""
+@pytest.mark.requirements('5.2')
+async def test_i24_join_lobby():
+    """Сценарий I24 из плана интеграционных тестов."""
     a, b = (await h.user(), await h.user())
     lid, wa, _ = await h.lobby(a)
     await h.req('POST', f'/lobby/{lid}/join', b)
@@ -33,8 +35,9 @@ async def test_i27_join_lobby():
     await h.finish_case()
 
 
-async def test_i28_full_lobby():
-    """Сценарий I28 из плана интеграционных тестов."""
+@pytest.mark.requirements('5.2')
+async def test_i25_full_lobby():
+    """Сценарий I25 из плана интеграционных тестов."""
     a, b, c = (await h.user(), await h.user(), await h.user())
     lid, _, _ = await h.lobby(a, b)
     before = await h.raw_lobby(lid)
@@ -44,8 +47,9 @@ async def test_i28_full_lobby():
     await h.finish_case()
 
 
-async def test_i29_select_team():
-    """Сценарий I29 из плана интеграционных тестов."""
+@pytest.mark.requirements('5.3')
+async def test_i26_select_team():
+    """Сценарий I26 из плана интеграционных тестов."""
     a, b = (await h.user(), await h.user())
     lid, wa, wb = await h.lobby(a, b, 'clash')
     await h.send(wa, type='select_team', team='azure')
@@ -57,8 +61,9 @@ async def test_i29_select_team():
     await h.finish_case()
 
 
-async def test_i30_full_team():
-    """Сценарий I30 из плана интеграционных тестов."""
+@pytest.mark.requirements('5.3')
+async def test_i27_full_team():
+    """Сценарий I27 из плана интеграционных тестов."""
     a, b = (await h.user(), await h.user())
     lid, wa, wb = await h.lobby(a, b, 'clash')
     await h.send(wa, type='select_team', team='azure')
@@ -71,8 +76,9 @@ async def test_i30_full_team():
     await h.finish_case()
 
 
-async def test_i31_kick_player():
-    """Сценарий I31 из плана интеграционных тестов."""
+@pytest.mark.requirements('5.7')
+async def test_i28_kick_player():
+    """Сценарий I28 из плана интеграционных тестов."""
     a, b = (await h.user(), await h.user())
     lid, wa, wb = await h.lobby(a, b)
     await h.send(wa, type='kick_player', target_user_id=h.uid(b))
@@ -85,8 +91,9 @@ async def test_i31_kick_player():
     await h.finish_case()
 
 
-async def test_i32_transfer_creator():
-    """Сценарий I32 из плана интеграционных тестов."""
+@pytest.mark.requirements('5.8')
+async def test_i29_transfer_creator():
+    """Сценарий I29 из плана интеграционных тестов."""
     a, b = (await h.user(), await h.user())
     lid, wa, wb = await h.lobby(a, b)
     await wa.close()
@@ -94,4 +101,55 @@ async def test_i32_transfer_creator():
     h.check(state['creator_id'] == h.uid(b) and state['current_players'] == 1, 'Создатель лобби не сменился или число игроков неверно')
     h.check(await h.req('GET', f'/lobby/{lid}', b) == state, 'Данные API не обновлены')
     h.check((await h.raw_lobby(lid))['creator_id'] == h.uid(b), 'Неверный владелец в Redis')
+    await h.finish_case()
+
+
+@pytest.mark.requirements('5.4')
+async def test_i39_filter_lobbies():
+    """Проверяет фильтрацию по игровому режиму и числу игроков по ФТ-5.4."""
+    user = await h.user()
+    corridor, clash = await h.user(), await h.user()
+    corridor_id, _, _ = await h.lobby(corridor, mode="corridor")
+    clash_id = (await h.req("POST", "/lobby", clash, 201,
+                            json={"mode": "clash", "format": "1x1"}))["id"]
+    corridor_items = await h.req("GET", "/lobby?mode=corridor&format=2p", user)
+    clash_items = await h.req("GET", "/lobby?mode=clash&format=1x1", user)
+    h.check(any(item["id"] == corridor_id for item in corridor_items),
+            "Фильтр не вернул лобби выбранного режима и формата")
+    h.check(all(item["mode"] == "corridor" and item["format"] == "2p" for item in corridor_items),
+            "Фильтр вернул лобби с другими параметрами")
+    h.check(any(item["id"] == clash_id for item in clash_items),
+            "Фильтр не вернул лобби Столкновения")
+    h.check(all(item["mode"] == "clash" and item["format"] == "1x1" for item in clash_items),
+            "Фильтр Столкновения вернул лобби с другими параметрами")
+    await h.finish_case()
+
+
+@pytest.mark.requirements('5.5')
+async def test_i40_leave_lobby():
+    """Проверяет выход участника из лобби по ФТ-5.5."""
+    owner, member = await h.user(), await h.user()
+    lobby_id, ws_owner, ws_member = await h.lobby(owner, member)
+    await h.req("POST", f"/lobby/{lobby_id}/leave", member, 204)
+    state = await h.req("GET", f"/lobby/{lobby_id}", owner)
+    h.check(state["current_players"] == 1 and
+            [player["user_id"] for player in state["players"]] == [h.uid(owner)],
+            "После выхода состав лобби неверен")
+    h.check((await h.raw_lobby(lobby_id))["players"] == state["players"],
+            "Состав в Redis не обновлён")
+    await h.finish_case()
+
+
+@pytest.mark.requirements('5.5', '5.6')
+async def test_i41_last_member_leaves_and_lobby_is_deleted():
+    """Проверяет выход последнего участника и удаление пустого лобби по ФТ-5.5/5.6."""
+    owner = await h.user()
+    lobby_id, _, _ = await h.lobby(owner)
+    await h.req("POST", f"/lobby/{lobby_id}/leave", owner, 204)
+    h.check(await h.R.get(f"lobby_corridor:{lobby_id}") is None,
+            "Пустое лобби не удалено из Redis")
+    h.check((await h.req("GET", f"/lobby/{lobby_id}", owner, 404))["error"] == "lobby_not_found",
+            "Пустое лобби осталось доступно")
+    h.check(all(item["id"] != lobby_id for item in await h.req("GET", "/lobby", owner)),
+            "Пустое лобби осталось в общем списке")
     await h.finish_case()

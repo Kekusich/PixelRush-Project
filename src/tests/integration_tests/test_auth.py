@@ -7,6 +7,7 @@ from . import support as h
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio(loop_scope="session")]
 
 
+@pytest.mark.requirements('1.1', '1.3')
 async def test_i01_registration():
     """Сценарий I1 из плана интеграционных тестов."""
     u = await h.user('player1@example.com')
@@ -21,6 +22,7 @@ async def test_i01_registration():
     await h.finish_case()
 
 
+@pytest.mark.requirements('1.2')
 async def test_i02_duplicate_email():
     """Сценарий I2 из плана интеграционных тестов."""
     email = f'dup{h.uuid.uuid4().hex}@example.com'
@@ -42,6 +44,7 @@ async def test_i02_duplicate_email():
     await h.finish_case()
 
 
+@pytest.mark.requirements('2.1', '2.2')
 async def test_i03_login():
     """Сценарий I3 из плана интеграционных тестов."""
     u = await h.user()
@@ -58,6 +61,7 @@ async def test_i03_login():
     await h.finish_case()
 
 
+@pytest.mark.requirements('2.1', '2.2')
 async def test_i04_wrong_password():
     """Сценарий I4 из плана интеграционных тестов."""
     u = await h.user()
@@ -77,6 +81,7 @@ async def test_i04_wrong_password():
     await h.finish_case()
 
 
+@pytest.mark.requirements('2.3', '2.4')
 async def test_i05_logout():
     """Сценарий I5 из плана интеграционных тестов."""
     u = await h.user()

@@ -7,6 +7,7 @@ from . import support as h
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio(loop_scope="session")]
 
 
+@pytest.mark.requirements('3.1')
 async def test_i06_nickname():
     """Сценарий I6 из плана интеграционных тестов."""
     u = await h.user()
@@ -21,6 +22,7 @@ async def test_i06_nickname():
     await h.finish_case()
 
 
+@pytest.mark.requirements('3.1')
 async def test_i07_nickname_taken():
     """Сценарий I7 из плана интеграционных тестов."""
     a, b = (await h.user(), await h.user())
@@ -33,6 +35,7 @@ async def test_i07_nickname_taken():
     await h.finish_case()
 
 
+@pytest.mark.requirements('3.1')
 async def test_i08_avatar():
     """Сценарий I8 из плана интеграционных тестов."""
     u = await h.user()
@@ -45,6 +48,7 @@ async def test_i08_avatar():
     await h.finish_case()
 
 
+@pytest.mark.requirements('3.1')
 async def test_i09_invalid_avatar():
     """Сценарий I9 из плана интеграционных тестов."""
     u = await h.user()
