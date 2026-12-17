@@ -2,6 +2,7 @@ import json
 import uuid
 import time
 
+from random import choice
 from server.core.redis import get_redis
 from server.exceptions.lobby import (
     LobbyForbiddenError,
@@ -106,8 +107,9 @@ class LobbyService:
             return None
 
         if all(p["user_id"] != data["creator_id"] for p in remaining):
-            data["creator_id"] = remaining[0]["user_id"]
-            data["creator_nickname"] = remaining[0]["nickname"]
+            new_creator = choice(remaining)
+            data["creator_id"] = new_creator["user_id"]
+            data["creator_nickname"] = new_creator["nickname"]
 
         await redis.set(key, json.dumps(data), ex=settings.LOBBY_TTL_SECONDS)
         lobby_id = key.split(":", 1)[1]
