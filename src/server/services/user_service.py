@@ -28,6 +28,8 @@ class UserService:
 
     async def update_nickname(self, user: User, token: str, raw_nickname: str) -> User:
         nickname = raw_nickname.strip()
+        if not nickname:
+            raise ValueError("Никнейм не может быть пустым")
         existing = await self._users.get_by_nickname(nickname)
         if existing is not None and existing.id != user.id:
             raise NicknameTakenError
