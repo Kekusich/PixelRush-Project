@@ -244,6 +244,9 @@ class LobbyService:
         key, data = await self._find_raw_lobby(lobby_id)
         if data["mode"] != LobbyMode.CLASH:
             raise LobbyForbiddenError
+        
+        if all(p["user_id"] != user_id for p in self._all_players(data)):
+            raise LobbyForbiddenError
 
         fmt = LobbyFormat(data["format"])
         team_capacity = _max_players(fmt) // 2
