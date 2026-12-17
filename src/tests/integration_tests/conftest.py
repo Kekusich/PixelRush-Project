@@ -121,6 +121,7 @@ async def clean_state(integration_server):
     h.canvas_service._last_place.clear()
     await h.canvas_service.start()
     h.SERVER_ERRORS.clear()
+    h.USER_COUNTER = 0
     try:
         yield
     finally:

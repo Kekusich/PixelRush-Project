@@ -9,7 +9,6 @@ from pathlib import Path
 import subprocess
 import sys
 import time
-import uuid
 TEST_DIR = Path(__file__).resolve().parent
 project_candidates = [
     Path(os.environ.get('PIXELRUSH_PROJECT_ROOT', TEST_DIR)),
@@ -42,6 +41,7 @@ R = None
 DB = None
 SOCKETS = []
 PW = 'PixelRush123'
+USER_COUNTER = 0
 SERVER_ERRORS = []
 
 class ErrorCapture(logging.Handler):
@@ -62,7 +62,9 @@ async def req(method, path, user=None, status=200, **kw):
     return response.json() if response.content else None
 
 async def user(email=None):
-    return await req('POST', '/auth/register', status=201, json={'email': email or f'i{uuid.uuid4().hex}@example.com', 'password': PW})
+    global USER_COUNTER
+    USER_COUNTER += 1
+    return await req('POST', '/auth/register', status=201, json={'email': email or f'testuser{USER_COUNTER}@example.com', 'password': PW})
 
 def uid(u):
     return u['user']['id']
@@ -128,7 +130,7 @@ async def snapshot():
     return await DB.fetchval('SELECT pixels FROM canvas_snapshots WHERE id=1')
 
 async def clan(a, b=None):
-    k = await req('POST', '/clans', a, 201, json={'name': 'T' + uuid.uuid4().hex[:10], 'description': 'Test clan'})
+    k = await req('POST', '/clans', a, 201, json={'name': 'TestClan', 'description': 'Test clan'})
     if b:
         await req('POST', f"/clans/{k['id']}/join", b)
     return k['id']
