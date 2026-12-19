@@ -26,6 +26,8 @@ def humanize_error(exc: Exception) -> str:
     if isinstance(exc, ApiError):
         if exc.status_code == 422:
             return "Проверьте корректность заполненных полей"
+        if exc.status_code == 503:
+            return exc.detail
         if exc.status_code >= 500:
             return "Внутренняя ошибка сервера"
         return exc.detail

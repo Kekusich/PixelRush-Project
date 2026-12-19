@@ -15,8 +15,8 @@ from client.styles import (
     text_button,
 )
 
-PASSWORD_MIN_LENGTH = 8   # соответствует Field(min_length=8) в RegisterRequest
-PASSWORD_MAX_LENGTH = 32  # соответствует Field(max_length=32) в RegisterRequest
+PASSWORD_MIN_LENGTH = 8   # соответствует Field(min_length=8) в ConfirmEmailRequest
+PASSWORD_MAX_LENGTH = 32  # соответствует Field(max_length=32) в ConfirmEmailRequest
 
 
 def auth_layout(
@@ -67,7 +67,7 @@ def LoginView():
         if loading:
             return
         if not email.strip() or not password:
-            set_error("Заполните логин и пароль")
+            set_error("Введите почту и пароль")
             return
 
         set_error("")
@@ -87,7 +87,7 @@ def LoginView():
     card_content = ft.Column(
         [
             styled_input(
-                "Логин",
+                "Почта",
                 hint="you@example.com",
                 value=email,
                 on_change=lambda e: set_email(e.control.value),
@@ -144,147 +144,119 @@ def LoginView():
 
 @ft.component
 def RegisterView():
+    return EmailFlow(reset=False)
+
+
+@ft.component
+def ForgotPasswordView():
+    return EmailFlow(reset=True)
+
+
+@ft.component
+def EmailFlow(reset: bool):
     page = ft.context.page
     api = get_api()
-
     email, set_email = ft.use_state("")
+    recipient, set_recipient = ft.use_state("")
+    code, set_code = ft.use_state("")
     password, set_password = ft.use_state("")
-    confirm_password, set_confirm_password = ft.use_state("")
-    error_text, set_error = ft.use_state("")
+    repeat, set_repeat = ft.use_state("")
+    error, set_error = ft.use_state("")
     loading, set_loading = ft.use_state(False)
+    done, set_done = ft.use_state(False)
+    notice, set_notice = ft.use_state("")
+    route = "/auth/forgot" if reset else "/auth/register"
+    title = "Восстановление пароля" if reset else "Регистрация"
+    back = text_button("Вернуться ко входу", on_click=lambda _: page.navigate("/auth/login"))
 
-    async def handle_register(e=None):
+    async def send_code(e=None):
         if loading:
             return
-        if not email.strip() or not password or not confirm_password:
-            set_error("Заполните все поля")
+        address = recipient or email.strip()
+        if not address:
+            set_error("Введите почту")
             return
-        if len(password) < PASSWORD_MIN_LENGTH or len(password) > PASSWORD_MAX_LENGTH:
-            set_error(
-                f"Пароль должен быть от {PASSWORD_MIN_LENGTH} "
-                f"до {PASSWORD_MAX_LENGTH} символов"
-            )
-            return
-        if password != confirm_password:
-            set_error("Пароли не совпадают")
-            return
-
-        set_error("")
         set_loading(True)
+        set_error("")
         try:
-            data = await api.post(
-                "/auth/register",
-                json={"email": email.strip(), "password": password},
-            )
-            await api.save_session(data)
-            page.navigate("/")
+            path = "/auth/forgot-password" if reset else "/auth/register"
+            await api.post(path, json={"email": address}, timeout=30)
+            set_notice("Запрос отправлен повторно. " if recipient else "")
+            set_recipient(address)
+            set_code("")
         except Exception as exc:
             set_error(humanize_error(exc))
         finally:
             set_loading(False)
 
-    card_content = ft.Column(
-        [
-            styled_input(
-                "Почта",
-                hint="you@example.com",
-                value=email,
-                on_change=lambda e: set_email(e.control.value),
-                on_submit=handle_register,
-            ),
-            styled_input(
-                "Пароль",
-                password=True,
-                hint=f"От {PASSWORD_MIN_LENGTH} до {PASSWORD_MAX_LENGTH} символов",
-                value=password,
-                on_change=lambda e: set_password(e.control.value),
-                on_submit=handle_register,
-            ),
-            styled_input(
-                "Повторите пароль",
-                password=True,
-                value=confirm_password,
-                on_change=lambda e: set_confirm_password(e.control.value),
-                on_submit=handle_register,
-            ),
-            message_banner(error_text, COLOR_ERROR)
-            if error_text
-            else ft.Container(),
-            ft.Container(height=4),
-            primary_button(
-                "Создаем..." if loading else "Зарегистрироваться",
-                on_click=handle_register,
-                disabled=loading,
-            ),
-        ],
-        spacing=14,
-    )
+    def change_email(e):
+        if not loading:
+            set_recipient("")
+            set_code("")
+            set_password("")
+            set_repeat("")
+            set_error("")
 
-    bottom_link = ft.Row(
-        [
-            ft.Text("Уже есть аккаунт?", color=COLOR_LIGHT_DARK, size=14),
-            text_button("Войти", on_click=lambda _: page.navigate("/auth/login")),
-        ],
-        alignment=ft.MainAxisAlignment.CENTER,
-        spacing=0,
-    )
-
-    return auth_layout(
-        "/auth/register", "Регистрация", card_content, bottom_link
-    )
-
-
-@ft.component
-def ForgotPasswordView():
-    page = ft.context.page
-
-    email, set_email = ft.use_state("")
-    error_text, set_error = ft.use_state("")
-    is_sent, set_sent = ft.use_state(False)
-
-    def handle_reset(e=None):
-        if is_sent:
+    async def confirm(e=None):
+        if loading:
             return
-        if not email.strip():
-            set_error("Введите почту")
+        value = code.strip()
+        if len(value) != 6 or not value.isascii() or not value.isdigit():
+            set_error("Введите 6 цифр из письма")
             return
-
+        if not PASSWORD_MIN_LENGTH <= len(password) <= PASSWORD_MAX_LENGTH:
+            set_error(f"Пароль должен содержать от {PASSWORD_MIN_LENGTH} до {PASSWORD_MAX_LENGTH} символов")
+            return
+        if password != repeat:
+            set_error("Пароли не совпадают")
+            return
+        set_loading(True)
         set_error("")
-        set_sent(True)
-
-    card_content = ft.Column(
-        [
-            styled_input(
-                "Почта",
-                hint="you@example.com",
-                value=email,
-                on_change=lambda e: set_email(e.control.value),
-                on_submit=handle_reset,
-            ),
-            message_banner(error_text, COLOR_ERROR)
-            if error_text
-            else ft.Container(),
-            message_banner(
-                "Ссылка для сброса отправлена на почту",
-                COLOR_SUCCESS,
+        try:
+            data = await api.post(
+                "/auth/reset-password" if reset else "/auth/verify-email",
+                json={"email": recipient, "code": value, "password": password},
             )
-            if is_sent
-            else ft.Container(),
-            ft.Container(height=4),
-            primary_button(
-                "Отправлено!" if is_sent else "Отправить ссылку",
-                on_click=handle_reset,
-                disabled=is_sent,
-            ),
-        ],
-        spacing=14,
-    )
+            if reset:
+                set_done(True)
+            else:
+                await api.save_session(data)
+                page.navigate("/")
+        except Exception as exc:
+            set_error(humanize_error(exc))
+        finally:
+            set_loading(False)
 
-    bottom_link = text_button(
-        "Вернуться ко входу",
-        on_click=lambda _: page.navigate("/auth/login"),
-    )
+    if done:
+        return auth_layout(route, title, message_banner(
+            "Пароль изменён. Войдите с новым паролем.", COLOR_SUCCESS
+        ), back)
 
-    return auth_layout(
-        "/auth/forgot", "Восстановление пароля", card_content, bottom_link
-    )
+    if recipient:
+        info = (f"Если аккаунт существует, код придёт на {recipient}."
+                if reset else f"Код отправлен на {recipient}.")
+        fields = [
+            ft.Text(f"{notice}{info} Код действует 10 минут.", color=COLOR_DARK),
+            styled_input("Код из письма", hint="6 цифр", value=code,
+                         on_change=lambda e: set_code(e.control.value)),
+            styled_input("Новый пароль" if reset else "Пароль", password=True,
+                         hint=f"От {PASSWORD_MIN_LENGTH} до {PASSWORD_MAX_LENGTH} символов",
+                         value=password, on_change=lambda e: set_password(e.control.value)),
+            styled_input("Повторите пароль", password=True, value=repeat,
+                         on_change=lambda e: set_repeat(e.control.value), on_submit=confirm),
+        ]
+        label = "Сменить пароль" if reset else "Зарегистрироваться"
+    else:
+        fields = [styled_input("Почта", hint="you@example.com", value=email,
+                               on_change=lambda e: set_email(e.control.value), on_submit=send_code)]
+        label = "Получить код"
+    if error:
+        fields.append(message_banner(error, COLOR_ERROR))
+    fields.append(primary_button("Подождите…" if loading else label,
+                                 on_click=confirm if recipient else send_code, disabled=loading))
+    if recipient:
+        fields.extend([
+            text_button("Отправить код повторно", on_click=send_code),
+            text_button("Изменить почту", on_click=change_email),
+        ])
+    return auth_layout(route, title, ft.Column(fields, spacing=10), back)

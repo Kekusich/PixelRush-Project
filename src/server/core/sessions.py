@@ -15,6 +15,7 @@ def _key(token_hash: str) -> str:
 async def create_session(user_id: int, nickname: str, clan_id: int | None = None) -> str:
     token = generate_session_token()
     payload = {
+        "version": await get_redis().get(f"session-version:{user_id}"),
         "user_id": user_id,
         "nickname": nickname,
         "clan_id": clan_id,
@@ -29,7 +30,15 @@ async def get_session(token: str) -> dict | None:
     raw = await get_redis().get(_key(hash_session_token(token)))
     if raw is None:
         return None
-    return json.loads(raw)
+    payload = json.loads(raw)
+    if payload.get("version") != await get_redis().get(f"session-version:{payload['user_id']}"):
+        return None
+    payload.pop("version", None)
+    return payload
+
+
+async def revoke_all(user_id: int) -> None:
+    await get_redis().incr(f"session-version:{user_id}")
 
 
 async def delete_session(token: str) -> None:

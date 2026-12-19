@@ -27,6 +27,13 @@ class Settings(BaseSettings):
     API_SERVICE_PORT: int = 8000
     DEBUG: bool = False
 
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USERNAME: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_FROM: str = ""
+    SMTP_SSL: bool = False
+
     SESSION_TTL_DAYS: int = 7
     LOBBY_TTL_SECONDS: int = 15 * 60
     WS_CONN_TTL_SECONDS: int = 60

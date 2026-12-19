@@ -6,8 +6,12 @@ from shared.schemas.base import BaseSchema
 from shared.schemas.user import UserResponse
 
 
-class RegisterRequest(BaseSchema):
+class EmailRequest(BaseSchema):
     email: EmailStr
+
+
+class ConfirmEmailRequest(EmailRequest):
+    code: str = Field(pattern=r"^[0-9]{6}$")
     password: str = Field(min_length=8, max_length=32)
 
 
