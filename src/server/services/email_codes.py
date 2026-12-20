@@ -1,9 +1,12 @@
 import asyncio
 import hashlib
+import json
 import logging
 import secrets
 import smtplib
 import ssl
+import urllib.error
+import urllib.request
 from email.message import EmailMessage
 from typing import Literal
 
@@ -17,7 +20,32 @@ ATTEMPTS = 5
 logger = logging.getLogger(__name__)
 
 
+def _send_resend(email: str, subject: str, text: str) -> None:
+    request = urllib.request.Request(
+        "https://api.resend.com/emails",
+        data=json.dumps({"from": settings.MAIL_FROM, "to": [email], "subject": subject, "text": text}).encode(),
+        headers={
+            "Authorization": f"Bearer {settings.RESEND_API_KEY}",
+            "Content-Type": "application/json",
+            "User-Agent": "pixelrush/1.0",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(request, timeout=8):
+        pass
+
+
 def send_email(email: str, purpose: Purpose, code: str) -> None:
+    if settings.RESEND_API_KEY:
+        action = "Подтверждение почты" if purpose == "register" else "Сброс пароля"
+        _send_resend(
+            email,
+            f"PixelRush — {action}",
+            f"{action} в PixelRush. Ваш код: {code}\n"
+            "Код действует 10 минут. Никому его не сообщайте.\n"
+            "Если вы не запрашивали код, проигнорируйте письмо.",
+        )
+        return
     message = EmailMessage()
     action = "Подтверждение почты" if purpose == "register" else "Сброс пароля"
     message["Subject"] = f"PixelRush — {action}"
@@ -50,7 +78,7 @@ def _digest(key: str, code: str) -> str:
 
 
 async def reserve(email: str, purpose: Purpose) -> None:
-    if not settings.SMTP_HOST or not settings.SMTP_FROM:
+    if not settings.RESEND_API_KEY and (not settings.SMTP_HOST or not settings.SMTP_FROM):
         raise MailError
     if not await get_redis().set(_key(email, purpose) + ":cooldown", "1", nx=True, ex=60):
         raise CodeLimitError
@@ -61,8 +89,8 @@ async def deliver(email: str, purpose: Purpose) -> None:
     code = f"{secrets.randbelow(1000000):06d}"
     try:
         await asyncio.to_thread(send_email, email, purpose, code)
-    except (OSError, ValueError, smtplib.SMTPException) as exc:
-        logger.warning("SMTP delivery failed (%s)", type(exc).__name__)
+    except (OSError, ValueError, smtplib.SMTPException, urllib.error.URLError) as exc:
+        logger.warning("Email delivery failed (%s): %s", type(exc).__name__, exc)
         if purpose == "register":
             raise MailError from exc
         return
