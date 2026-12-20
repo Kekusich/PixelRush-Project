@@ -27,8 +27,9 @@ class Settings(BaseSettings):
     API_SERVICE_PORT: int = 8000
     DEBUG: bool = False
 
-    RESEND_API_KEY: str = ""
+    BREVO_API_KEY: str = ""
     MAIL_FROM: str = ""
+    MAIL_FROM_NAME: str = "PixelRush"
 
     SMTP_HOST: str = ""
     SMTP_PORT: int = 587

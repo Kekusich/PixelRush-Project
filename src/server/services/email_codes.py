@@ -20,15 +20,18 @@ ATTEMPTS = 5
 logger = logging.getLogger(__name__)
 
 
-def _send_resend(email: str, subject: str, text: str) -> None:
+def _send_brevo(email: str, subject: str, text: str) -> None:
     request = urllib.request.Request(
-        "https://api.resend.com/emails",
-        data=json.dumps({"from": settings.MAIL_FROM, "to": [email], "subject": subject, "text": text}).encode(),
-        headers={
-            "Authorization": f"Bearer {settings.RESEND_API_KEY}",
-            "Content-Type": "application/json",
-            "User-Agent": "pixelrush/1.0",
-        },
+        "https://api.brevo.com/v3/smtp/email",
+        data=json.dumps(
+            {
+                "sender": {"name": settings.MAIL_FROM_NAME, "email": settings.MAIL_FROM},
+                "to": [{"email": email}],
+                "subject": subject,
+                "textContent": text,
+            }
+        ).encode(),
+        headers={"api-key": settings.BREVO_API_KEY, "Content-Type": "application/json", "Accept": "application/json"},
         method="POST",
     )
     with urllib.request.urlopen(request, timeout=8):
@@ -36,9 +39,9 @@ def _send_resend(email: str, subject: str, text: str) -> None:
 
 
 def send_email(email: str, purpose: Purpose, code: str) -> None:
-    if settings.RESEND_API_KEY:
+    if settings.BREVO_API_KEY:
         action = "Подтверждение почты" if purpose == "register" else "Сброс пароля"
-        _send_resend(
+        _send_brevo(
             email,
             f"PixelRush — {action}",
             f"{action} в PixelRush. Ваш код: {code}\n"
@@ -78,7 +81,7 @@ def _digest(key: str, code: str) -> str:
 
 
 async def reserve(email: str, purpose: Purpose) -> None:
-    if not settings.RESEND_API_KEY and (not settings.SMTP_HOST or not settings.SMTP_FROM):
+    if not settings.BREVO_API_KEY and (not settings.SMTP_HOST or not settings.SMTP_FROM):
         raise MailError
     if not await get_redis().set(_key(email, purpose) + ":cooldown", "1", nx=True, ex=60):
         raise CodeLimitError
